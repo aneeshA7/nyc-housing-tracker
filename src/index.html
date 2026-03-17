@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NYC Housing Tracker — Post-2025 Charter Amendments</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>NYC Housing Tracker</h1>
+      <p class="subtitle">Tracking the impact of the 2025 Charter Amendments on housing production</p>
+      <div class="last-updated" id="last-updated">Loading data...</div>
+    </div>
+  </header>
+
+  <nav id="nav">
+    <a href="#overview" class="active">Overview</a>
+    <a href="#pipeline">Review Pipeline</a>
+    <a href="#timelines">Review Timelines</a>
+    <a href="#production">Housing Production</a>
+    <a href="#permits">Permits &amp; Construction</a>
+    <a href="#completed">Completed</a>
+    <a href="#projects">Active Projects</a>
+  </nav>
+
+  <main>
+    <!-- OVERVIEW SECTION -->
+    <section id="overview" class="section">
+      <h2>Overview</h2>
+      <p class="section-desc">
+        In November 2025, NYC voters approved four charter amendments (Questions 2–5)
+        creating faster review paths for affordable housing and modest land use changes.
+        This tracker monitors how those changes are affecting housing production in real time.
+      </p>
+
+      <div class="charter-cards">
+        <div class="charter-card">
+          <div class="card-badge q2">Q2</div>
+          <h3>Fast Track Affordable Housing</h3>
+          <p>Two new pathways: <strong>Board of Standards and Appeals (BSA) Zoning Action</strong> for publicly financed affordable housing (~3 mo vs 7),
+            and <strong>Affordable Housing Fast Track</strong> for rezonings in the 12 lowest-producing community districts.</p>
+        </div>
+        <div class="charter-card">
+          <div class="card-badge q3">Q3</div>
+          <h3>ELURP — Expedited Review</h3>
+          <p>New <strong>Expedited Land Use Review Procedure</strong> for modest housing (&le;45ft height, &le;30% capacity increase),
+            dispositions, and infrastructure. Community Board + concurrent Borough President review, then City Planning Commission decides (no Council).</p>
+        </div>
+        <div class="charter-card">
+          <div class="card-badge q4">Q4</div>
+          <h3>Housing Appeals Board</h3>
+          <p>3-member board (Speaker + Borough President + Mayor) can <strong>override Council rejections</strong>
+            of affordable housing applications with a 2-of-3 vote.</p>
+        </div>
+        <div class="charter-card">
+          <div class="card-badge q5">Q5</div>
+          <h3>Digital City Map</h3>
+          <p>Consolidating 8,000+ paper maps into one <strong>digital City Map</strong>.
+            Speeds up projects that need map confirmation. Digital by Jan 2029.</p>
+        </div>
+      </div>
+
+      <div class="kpi-row" id="kpi-row">
+        <div class="kpi">
+          <div class="kpi-value" id="kpi-active">—</div>
+          <div class="kpi-label">Active Land Use Projects</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-value" id="kpi-in-review">—</div>
+          <div class="kpi-label">In Public Review</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-value" id="kpi-mih">—</div>
+          <div class="kpi-label">Expedited Land Use Review (ELURP) Projects</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-value" id="kpi-affordable-units">—</div>
+          <div class="kpi-label">Affordable Units (2025 YTD)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-value" id="kpi-permits">—</div>
+          <div class="kpi-label">Residential Permits (2025)</div>
+        </div>
+      </div>
+
+      <div class="process-comparison">
+        <h3>How the Review Process Changed</h3>
+        <div class="process-diagrams">
+          <div class="process-diagram">
+            <h4>Old: Uniform Land Use Review Procedure / ULURP (~7 months)</h4>
+            <div class="process-steps">
+              <div class="step">Pre-Certification</div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Community Board<br><small>60 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Borough President<br><small>30 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">City Planning Commission<br><small>60 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">City Council<br><small>50 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Mayor<br><small>5 days</small></div>
+            </div>
+          </div>
+          <div class="process-diagram new-process">
+            <h4>New: Expedited Land Use Review / Fast Track (~3 months)</h4>
+            <div class="process-steps">
+              <div class="step">Pre-Certification</div>
+              <div class="arrow">&rarr;</div>
+              <div class="step concurrent">Community Board + Borough President<br><small>60 days (concurrent)</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">City Planning Commission<br><small>30 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step final">Done</div>
+            </div>
+          </div>
+          <div class="process-diagram bsa-process">
+            <h4>New: Board of Standards and Appeals Zoning Action (~3 months)</h4>
+            <div class="process-steps">
+              <div class="step">Community Board Review<br><small>60 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Board of Standards and Appeals Hearing<br><small>30 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step final">Done</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PIPELINE SECTION -->
+    <section id="pipeline" class="section">
+      <h2>Review Pipeline</h2>
+      <p class="section-desc">
+        Active land use projects by their current stage in the review process.
+        Projects in the new expedited pathways (Expedited Land Use Review, Fast Track, Board of Standards and Appeals) are highlighted.
+      </p>
+      <div class="pipeline-container" id="pipeline-chart"></div>
+      <div class="pipeline-legend">
+        <span class="legend-item"><span class="legend-dot ulurp"></span> ULURP (standard)</span>
+        <span class="legend-item"><span class="legend-dot elurp"></span> ELURP (expedited — new)</span>
+        <span class="legend-item"><span class="legend-dot non-ulurp"></span> Non-ULURP</span>
+      </div>
+    </section>
+
+    <!-- TIMELINES SECTION -->
+    <section id="timelines" class="section">
+      <h2>Review Timelines</h2>
+      <p class="section-desc">
+        How long are projects spending in each review stage? Comparing actual durations
+        to the statutory limits. This is where the charter amendments should show impact.
+      </p>
+      <div class="timelines-container" id="timelines-chart"></div>
+      <div class="timelines-stats" id="timelines-stats"></div>
+    </section>
+
+    <!-- PRODUCTION SECTION -->
+    <section id="production" class="section">
+      <h2>Affordable Housing Production</h2>
+      <p class="section-desc">
+        HPD-tracked affordable housing production by year. The 12 community districts with the
+        lowest production rates are eligible for the new Fast Track rezoning pathway (Q2).
+      </p>
+      <div class="production-row">
+        <div class="chart-container" id="production-chart"></div>
+        <div class="chart-container" id="cd-chart"></div>
+      </div>
+      <div class="bottom-12" id="bottom-12"></div>
+    </section>
+
+    <!-- PERMITS SECTION -->
+    <section id="permits" class="section">
+      <h2>Permits &amp; Construction</h2>
+      <p class="section-desc">
+        DOB building permits with residential dwelling units — the downstream indicator
+        of whether approved projects are actually being built.
+      </p>
+      <div class="permits-row">
+        <div class="chart-container" id="permits-chart"></div>
+        <div class="chart-container" id="permits-status-chart"></div>
+      </div>
+    </section>
+
+    <!-- COMPLETED PROJECTS (HISTORICAL) -->
+    <section id="completed" class="section">
+      <h2>Recently Completed Projects</h2>
+      <p class="section-desc">
+        Projects that completed the land use review process since 2020. Shows how long each took
+        and which pathway they used. Projects filed after Nov 2025 use the new charter rules.
+      </p>
+      <div class="chart-container" id="throughput-chart"></div>
+      <div class="table-container" style="margin-top:1.5rem;">
+        <table id="completed-table">
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Borough / CD</th>
+              <th>Type</th>
+              <th>Certified</th>
+              <th>Completed</th>
+              <th>Duration</th>
+              <th>MIH</th>
+              <th>Era</th>
+            </tr>
+          </thead>
+          <tbody id="completed-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-footer" id="completed-footer"></div>
+    </section>
+
+    <!-- PROJECTS LIST -->
+    <section id="projects" class="section">
+      <h2>Active Projects</h2>
+      <p class="section-desc">
+        All active land use applications currently being tracked through the review process.
+      </p>
+      <div class="filters">
+        <select id="filter-borough">
+          <option value="">All Boroughs</option>
+          <option value="Manhattan">Manhattan</option>
+          <option value="Brooklyn">Brooklyn</option>
+          <option value="Queens">Queens</option>
+          <option value="Bronx">Bronx</option>
+          <option value="Staten Island">Staten Island</option>
+        </select>
+        <select id="filter-status">
+          <option value="">All Statuses</option>
+          <option value="Filed">Filed</option>
+          <option value="Noticed">Noticed</option>
+          <option value="In Public Review">In Public Review</option>
+        </select>
+        <select id="filter-ulurp">
+          <option value="">All Review Types</option>
+          <option value="ULURP">ULURP only</option>
+          <option value="ELURP">ELURP only (expedited)</option>
+          <option value="Non-ULURP">Non-ULURP only</option>
+        </select>
+      </div>
+      <div class="table-container">
+        <table id="projects-table">
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Borough / CD</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Milestone</th>
+              <th>Filed</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="projects-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-footer" id="table-footer"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      Data from <a href="https://data.cityofnewyork.us" target="_blank">NYC Open Data</a>:
+      <a href="https://data.cityofnewyork.us/d/hgx4-8ukb" target="_blank">ZAP Project Data</a>,
+      <a href="https://data.cityofnewyork.us/d/hg8x-zxpr" target="_blank">HPD Affordable Housing Production</a>,
+      <a href="https://data.cityofnewyork.us/d/w9ak-ipjd" target="_blank">DOB NOW Job Filings</a>,
+      <a href="https://data.cityofnewyork.us/d/ic3t-wcy2" target="_blank">DOB Job Application Filings</a>.
+      Updated live from city APIs.
+    </p>
+    <p>
+      <a href="https://zap.planning.nyc.gov/projects" target="_blank">ZAP Portal</a> &middot;
+      Charter amendments passed November 2025 (Questions 2, 3, 4, 5).
+    </p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
