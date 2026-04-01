@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NYC Housing Tracker — Post-2025 Charter Amendments</title>
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <header>
@@ -246,16 +246,18 @@
 
     <!-- COMPLETED PROJECTS (HISTORICAL) -->
     <section id="completed" class="section">
-      <h2 class="collapsible-header" data-target="completed-content">
-        <span class="toggle-icon">▼</span> Recently Completed Projects
-      </h2>
-      <div id="completed-content" class="collapsible-content collapsed">
+      <h2>Recently Completed Projects</h2>
       <p class="section-desc">
         Projects that completed the land use review process since 2020. Shows how long each took
         and which pathway they used. Projects filed after Nov 2025 use the new charter rules.
       </p>
       <div class="chart-container" id="throughput-chart"></div>
-      <div class="table-container" style="margin-top:1.5rem;">
+
+      <h3 class="collapsible-header" data-target="completed-table-content" style="font-size:1.1rem;margin-top:1.5rem;">
+        <span class="toggle-icon">▼</span> Project Details
+      </h3>
+      <div id="completed-table-content" class="collapsible-content collapsed">
+      <div class="table-container" style="margin-top:0.5rem;">
         <table id="completed-table">
           <thead>
             <tr>
@@ -343,6 +345,6 @@
     </p>
   </footer>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

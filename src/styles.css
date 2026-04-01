@@ -359,12 +359,10 @@ footer p + p { margin-top: 0.5rem; }
   transform: rotate(-90deg);
 }
 .collapsible-content {
-  max-height: 5000px;
-  overflow: hidden;
-  transition: max-height 0.3s ease;
+  display: block;
 }
 .collapsible-content.collapsed {
-  max-height: 0;
+  display: none;
 }
 
 /* === Responsive === */
