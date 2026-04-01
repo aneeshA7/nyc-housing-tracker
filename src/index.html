@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NYC Housing Tracker — Post-2025 Charter Amendments</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <header>
@@ -186,7 +186,10 @@
 
     <!-- INDIVIDUAL PERMIT FILINGS -->
     <section id="permit-filings" class="section">
-      <h2>Recent Permit Filings</h2>
+      <h2 class="collapsible-header" data-target="permit-filings-content">
+        <span class="toggle-icon">▼</span> Recent Permit Filings
+      </h2>
+      <div id="permit-filings-content" class="collapsible-content collapsed">
       <p class="section-desc">
         Individual DOB building permit filings for residential projects. These are the specific buildings
         moving from planning to construction — showing addresses, unit counts, and current permit status.
@@ -238,11 +241,15 @@
         </table>
       </div>
       <div class="table-footer" id="dob-filings-footer"></div>
+      </div>
     </section>
 
     <!-- COMPLETED PROJECTS (HISTORICAL) -->
     <section id="completed" class="section">
-      <h2>Recently Completed Projects</h2>
+      <h2 class="collapsible-header" data-target="completed-content">
+        <span class="toggle-icon">▼</span> Recently Completed Projects
+      </h2>
+      <div id="completed-content" class="collapsible-content collapsed">
       <p class="section-desc">
         Projects that completed the land use review process since 2020. Shows how long each took
         and which pathway they used. Projects filed after Nov 2025 use the new charter rules.
@@ -266,11 +273,15 @@
         </table>
       </div>
       <div class="table-footer" id="completed-footer"></div>
+      </div>
     </section>
 
     <!-- PROJECTS LIST -->
     <section id="projects" class="section">
-      <h2>Active Projects</h2>
+      <h2 class="collapsible-header" data-target="projects-content">
+        <span class="toggle-icon">▼</span> Active Projects
+      </h2>
+      <div id="projects-content" class="collapsible-content collapsed">
       <p class="section-desc">
         All active land use applications currently being tracked through the review process.
       </p>
@@ -313,6 +324,7 @@
         </table>
       </div>
       <div class="table-footer" id="table-footer"></div>
+      </div>
     </section>
   </main>
 
@@ -331,6 +343,6 @@
     </p>
   </footer>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

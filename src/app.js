@@ -764,18 +764,11 @@ function renderDOBFilingsTable() {
 
     // Date range filtering
     if (dateFrom || dateTo) {
-      const filingDate = f.filing_date ? new Date(f.filing_date) : null;
+      const filingDate = f.filing_date ? f.filing_date.split('T')[0] : null; // Get just YYYY-MM-DD
       if (!filingDate) return false;
 
-      if (dateFrom) {
-        const fromDate = new Date(dateFrom);
-        if (filingDate < fromDate) return false;
-      }
-      if (dateTo) {
-        const toDate = new Date(dateTo);
-        toDate.setHours(23, 59, 59, 999); // Include the entire "to" day
-        if (filingDate > toDate) return false;
-      }
+      if (dateFrom && filingDate < dateFrom) return false;
+      if (dateTo && filingDate > dateTo) return false;
     }
 
     return true;
@@ -1063,10 +1056,35 @@ function setupFilters() {
   }
 }
 
+// ── Collapsible Sections ──
+
+function setupCollapsible() {
+  const headers = document.querySelectorAll('.collapsible-header');
+
+  for (const header of headers) {
+    header.addEventListener('click', () => {
+      const targetId = header.getAttribute('data-target');
+      const content = document.getElementById(targetId);
+      const isExpanded = header.getAttribute('data-expanded') === 'true';
+
+      if (isExpanded) {
+        // Collapse
+        content.classList.add('collapsed');
+        header.setAttribute('data-expanded', 'false');
+      } else {
+        // Expand
+        content.classList.remove('collapsed');
+        header.setAttribute('data-expanded', 'true');
+      }
+    });
+  }
+}
+
 // ── Init ──
 
 document.addEventListener('DOMContentLoaded', () => {
   setupNav();
   setupFilters();
+  setupCollapsible();
   fetchAllData();
 });

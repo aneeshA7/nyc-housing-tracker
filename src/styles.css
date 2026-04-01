@@ -338,6 +338,35 @@ footer p + p { margin-top: 0.5rem; }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* === Collapsible Sections === */
+.collapsible-header {
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: color 0.2s;
+}
+.collapsible-header:hover {
+  color: var(--accent);
+}
+.toggle-icon {
+  display: inline-block;
+  transition: transform 0.3s ease;
+  font-size: 0.8em;
+}
+.collapsible-header[data-expanded="true"] .toggle-icon {
+  transform: rotate(-90deg);
+}
+.collapsible-content {
+  max-height: 5000px;
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+.collapsible-content.collapsed {
+  max-height: 0;
+}
+
 /* === Responsive === */
 @media (max-width: 768px) {
   .production-row, .permits-row { grid-template-columns: 1fr; }
