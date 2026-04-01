@@ -228,11 +228,11 @@ async function fetchAllData() {
         $group: 'date_extract_y(filing_date),date_extract_m(filing_date),filing_status,borough',
         $limit: 5000,
       }),
-      // DOB NOW individual filings - most recent 500 residential projects
+      // DOB NOW individual filings - most recent 1000 residential projects
       socrata(DATASETS.dobNow, {
         $where: "proposed_dwelling_units > '0' AND filing_date >= '2023-01-01'",
         $order: 'filing_date DESC',
-        $limit: 500,
+        $limit: 1000,
       }),
     ]);
 
@@ -241,6 +241,8 @@ async function fetchAllData() {
     hpdData = hpd;
     dobData = permits;
     dobFilings = individualFilings;
+
+    console.log('Data loaded - dobFilings:', dobFilings.length, 'records');
 
     const now = new Date();
     document.getElementById('last-updated').textContent =
@@ -747,21 +749,39 @@ function renderDOBFilingsTable() {
   const tbody = document.getElementById('dob-filings-tbody');
   const footer = document.getElementById('dob-filings-footer');
 
+  console.log('renderDOBFilingsTable called, dobFilings.length:', dobFilings.length);
+
   const boroughFilter = document.getElementById('filter-dob-borough').value;
   const statusFilter = document.getElementById('filter-dob-status').value;
   const jobTypeFilter = document.getElementById('filter-dob-job-type').value;
-  const yearFilter = document.getElementById('filter-dob-year').value;
+  const dateFrom = document.getElementById('filter-dob-date-from').value;
+  const dateTo = document.getElementById('filter-dob-date-to').value;
 
   let filtered = dobFilings.filter(f => {
     if (boroughFilter && f.borough !== boroughFilter) return false;
     if (statusFilter && f.filing_status !== statusFilter) return false;
     if (jobTypeFilter && f.job_type !== jobTypeFilter) return false;
-    if (yearFilter) {
-      const filingYear = f.filing_date ? new Date(f.filing_date).getFullYear().toString() : '';
-      if (filingYear !== yearFilter) return false;
+
+    // Date range filtering
+    if (dateFrom || dateTo) {
+      const filingDate = f.filing_date ? new Date(f.filing_date) : null;
+      if (!filingDate) return false;
+
+      if (dateFrom) {
+        const fromDate = new Date(dateFrom);
+        if (filingDate < fromDate) return false;
+      }
+      if (dateTo) {
+        const toDate = new Date(dateTo);
+        toDate.setHours(23, 59, 59, 999); // Include the entire "to" day
+        if (filingDate > toDate) return false;
+      }
     }
+
     return true;
   });
+
+  console.log('After filtering:', filtered.length, 'records');
 
   // Sort by filing date descending
   filtered.sort((a, b) => {
@@ -769,6 +789,15 @@ function renderDOBFilingsTable() {
     const dateB = new Date(b.filing_date || 0);
     return dateB - dateA;
   });
+
+  // Check if any filters are active
+  const hasFilters = boroughFilter || statusFilter || jobTypeFilter || dateFrom || dateTo;
+  const totalFiltered = filtered.length;
+
+  // Limit to 100 most recent if no filters are active
+  if (!hasFilters && filtered.length > 100) {
+    filtered = filtered.slice(0, 100);
+  }
 
   const statusClass = (s) => {
     if (!s) return '';
@@ -816,7 +845,13 @@ function renderDOBFilingsTable() {
   }
 
   tbody.innerHTML = html || '<tr><td colspan="7" style="text-align:center;padding:2rem;">No permit filings match filters</td></tr>';
-  footer.textContent = `Showing ${filtered.length} of ${dobFilings.length} recent residential permit filings`;
+
+  // Footer message
+  if (!hasFilters) {
+    footer.textContent = `Showing 100 most recent of ${dobFilings.length} residential permit filings (use filters to see more)`;
+  } else {
+    footer.textContent = `Showing ${filtered.length} of ${totalFiltered} filtered permit filings (${dobFilings.length} total)`;
+  }
 }
 
 // ── Projects Table ──
@@ -1019,7 +1054,8 @@ function setupFilters() {
     document.getElementById('filter-dob-borough'),
     document.getElementById('filter-dob-status'),
     document.getElementById('filter-dob-job-type'),
-    document.getElementById('filter-dob-year'),
+    document.getElementById('filter-dob-date-from'),
+    document.getElementById('filter-dob-date-to'),
   ];
 
   for (const el of dobFilterEls) {

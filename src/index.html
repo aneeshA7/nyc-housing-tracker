@@ -214,13 +214,12 @@
           <option value="Alteration">Alteration</option>
           <option value="Demolition">Demolition</option>
         </select>
-        <select id="filter-dob-year">
-          <option value="">All Years</option>
-          <option value="2026">2026</option>
-          <option value="2025">2025</option>
-          <option value="2024">2024</option>
-          <option value="2023">2023</option>
-        </select>
+        <label style="font-size:0.85rem;margin-left:0.5rem;">
+          From: <input type="date" id="filter-dob-date-from" style="padding:0.4rem;border:1px solid var(--border);border-radius:4px;font-size:0.85rem;">
+        </label>
+        <label style="font-size:0.85rem;">
+          To: <input type="date" id="filter-dob-date-to" style="padding:0.4rem;border:1px solid var(--border);border-radius:4px;font-size:0.85rem;">
+        </label>
       </div>
       <div class="table-container">
         <table id="dob-filings-table">
@@ -332,6 +331,6 @@
     </p>
   </footer>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
