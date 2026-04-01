@@ -78,6 +78,7 @@ let allProjects = [];
 let recentCompletedProjects = [];
 let hpdData = [];
 let dobData = [];
+let dobFilings = [];
 
 // ── Helpers ──
 
@@ -193,9 +194,10 @@ async function fetchAllData() {
   setLoading('permits-chart');
   setLoading('permits-status-chart');
   setLoading('throughput-chart');
+  setLoading('dob-filings-tbody');
 
   try {
-    const [zapData, hpd, permits] = await Promise.all([
+    const [zapData, hpd, permits, individualFilings] = await Promise.all([
       fetchZapData(),
       socrata(DATASETS.hpdBuildings, {
         $select: [
@@ -213,8 +215,7 @@ async function fetchAllData() {
         $group: 'date_extract_y(project_start_date),community_board,borough',
         $limit: 5000,
       }),
-      // DOB NOW permits with dwelling units (since 2020)
-      // proposed_dwelling_units is a text column, so we cast to number
+      // DOB NOW permits with dwelling units (since 2020) - aggregated
       socrata(DATASETS.dobNow, {
         $select: [
           "date_extract_y(filing_date) as year",
@@ -227,12 +228,19 @@ async function fetchAllData() {
         $group: 'date_extract_y(filing_date),date_extract_m(filing_date),filing_status,borough',
         $limit: 5000,
       }),
+      // DOB NOW individual filings - most recent 500 residential projects
+      socrata(DATASETS.dobNow, {
+        $where: "proposed_dwelling_units > '0' AND filing_date >= '2023-01-01'",
+        $order: 'filing_date DESC',
+        $limit: 500,
+      }),
     ]);
 
     allProjects = zapData.active;
     recentCompletedProjects = zapData.completed;
     hpdData = hpd;
     dobData = permits;
+    dobFilings = individualFilings;
 
     const now = new Date();
     document.getElementById('last-updated').textContent =
@@ -253,6 +261,7 @@ function renderAll() {
   renderTimelines();
   renderProduction();
   renderPermits();
+  renderDOBFilingsTable();
   renderCompletedProjects();
   renderProjectsTable();
 }
@@ -732,6 +741,84 @@ function renderPermits() {
   statusContainer.innerHTML = statusHtml;
 }
 
+// ── DOB Individual Filings Table ──
+
+function renderDOBFilingsTable() {
+  const tbody = document.getElementById('dob-filings-tbody');
+  const footer = document.getElementById('dob-filings-footer');
+
+  const boroughFilter = document.getElementById('filter-dob-borough').value;
+  const statusFilter = document.getElementById('filter-dob-status').value;
+  const jobTypeFilter = document.getElementById('filter-dob-job-type').value;
+  const yearFilter = document.getElementById('filter-dob-year').value;
+
+  let filtered = dobFilings.filter(f => {
+    if (boroughFilter && f.borough !== boroughFilter) return false;
+    if (statusFilter && f.filing_status !== statusFilter) return false;
+    if (jobTypeFilter && f.job_type !== jobTypeFilter) return false;
+    if (yearFilter) {
+      const filingYear = f.filing_date ? new Date(f.filing_date).getFullYear().toString() : '';
+      if (filingYear !== yearFilter) return false;
+    }
+    return true;
+  });
+
+  // Sort by filing date descending
+  filtered.sort((a, b) => {
+    const dateA = new Date(a.filing_date || 0);
+    const dateB = new Date(b.filing_date || 0);
+    return dateB - dateA;
+  });
+
+  const statusClass = (s) => {
+    if (!s) return '';
+    if (s.includes('Approved')) return 'completed';
+    if (s.includes('Issued')) return 'in-review';
+    if (s.includes('Review')) return 'noticed';
+    return '';
+  };
+
+  let html = '';
+  for (const f of filtered) {
+    const address = `${f.house_no || ''} ${f.street_name || ''}`.trim();
+    const existingUnits = Number(f.existing_dwelling_units || 0);
+    const proposedUnits = Number(f.proposed_dwelling_units || 0);
+    const unitChange = proposedUnits - existingUnits;
+    const unitDisplay = existingUnits === proposedUnits
+      ? `${proposedUnits} units`
+      : `${existingUnits} → ${proposedUnits} (+${unitChange})`;
+
+    const cost = f.initial_cost ? '$' + formatNumber(f.initial_cost) : '—';
+    const cd = f.commmunity_board || '—';
+
+    // DOB BIS link (if available)
+    const jobNumber = f.job_filing_number || '';
+    const dobLink = jobNumber
+      ? `https://a810-bisweb.nyc.gov/bisweb/JobsQueryByNumberServlet?passjobnumber=${jobNumber}`
+      : '#';
+
+    html += `
+      <tr>
+        <td>
+          <div class="project-name">
+            ${dobLink !== '#' ? `<a href="${dobLink}" target="_blank">${address || jobNumber}</a>` : address || jobNumber}
+          </div>
+          <div class="project-brief" style="font-size:0.7rem;">${f.bin ? 'BIN: ' + f.bin : ''}</div>
+        </td>
+        <td>${f.borough || '—'}<br><small>CD ${cd}</small></td>
+        <td style="font-family:var(--font-mono);font-size:0.85rem;">${unitDisplay}</td>
+        <td>${f.job_type || '—'}</td>
+        <td><span class="badge ${statusClass(f.filing_status)}">${f.filing_status || '—'}</span></td>
+        <td style="font-size:0.75rem;font-family:var(--font-mono);">${formatDate(f.filing_date)}</td>
+        <td style="font-size:0.75rem;">${cost}</td>
+      </tr>
+    `;
+  }
+
+  tbody.innerHTML = html || '<tr><td colspan="7" style="text-align:center;padding:2rem;">No permit filings match filters</td></tr>';
+  footer.textContent = `Showing ${filtered.length} of ${dobFilings.length} recent residential permit filings`;
+}
+
 // ── Projects Table ──
 
 function renderProjectsTable() {
@@ -918,14 +1005,25 @@ function setupNav() {
 // ── Filters ──
 
 function setupFilters() {
-  const filterEls = [
+  const projectFilterEls = [
     document.getElementById('filter-borough'),
     document.getElementById('filter-status'),
     document.getElementById('filter-ulurp'),
   ];
 
-  for (const el of filterEls) {
+  for (const el of projectFilterEls) {
     el.addEventListener('change', () => renderProjectsTable());
+  }
+
+  const dobFilterEls = [
+    document.getElementById('filter-dob-borough'),
+    document.getElementById('filter-dob-status'),
+    document.getElementById('filter-dob-job-type'),
+    document.getElementById('filter-dob-year'),
+  ];
+
+  for (const el of dobFilterEls) {
+    el.addEventListener('change', () => renderDOBFilingsTable());
   }
 }
 
