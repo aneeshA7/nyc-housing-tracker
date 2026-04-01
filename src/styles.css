@@ -356,7 +356,7 @@ footer p + p { margin-top: 0.5rem; }
   font-size: 0.8em;
 }
 .collapsible-header[data-expanded="true"] .toggle-icon {
-  transform: rotate(-90deg);
+  transform: rotate(90deg);
 }
 .collapsible-content {
   display: block;
