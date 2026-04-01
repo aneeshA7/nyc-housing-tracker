@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NYC Housing Tracker — Post-2025 Charter Amendments</title>
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
   <header>
@@ -16,24 +16,34 @@
   </header>
 
   <nav id="nav">
-    <a href="#overview" class="active">Overview</a>
-    <a href="#pipeline">Review Pipeline</a>
-    <a href="#timelines">Review Timelines</a>
-    <a href="#production">Housing Production</a>
-    <a href="#permits">Permits &amp; Construction</a>
-    <a href="#permit-filings">Recent Permit Filings</a>
-    <a href="#completed">Completed</a>
+    <a href="#land-use-review" class="active">Land Use Review</a>
+    <a href="#pipeline">Pipeline</a>
+    <a href="#timelines">Timelines</a>
     <a href="#projects">Active Projects</a>
+    <a href="#completed">Completed Projects</a>
+    <a href="#permits-construction">Permits & Construction</a>
+    <a href="#permit-process">Permit Process</a>
+    <a href="#permits-aggregate">Permit Trends</a>
+    <a href="#permit-filings">Recent Filings</a>
+    <a href="#production">Housing Production</a>
   </nav>
 
   <main>
-    <!-- OVERVIEW SECTION -->
-    <section id="overview" class="section">
-      <h2>Overview</h2>
+  <main>
+    <!-- PART 1: LAND USE REVIEW PROCESS -->
+    <div style="background:var(--bg-card);border-left:4px solid var(--accent);padding:1rem 1.5rem;margin:2rem 0 2rem;border-radius:var(--radius);">
+      <h2 style="margin:0;font-size:1.4rem;color:var(--accent);">Part 1: Land Use Review Process</h2>
+      <p style="margin:0.5rem 0 0;color:var(--text-muted);font-size:0.9rem;">Tracking projects through ULURP/ELURP approval — from filing to City Council vote</p>
+    </div>
+
+    
+
+    <section id="land-use-review" class="section">
+      <h2>Land Use Review Overview</h2>
       <p class="section-desc">
         In November 2025, NYC voters approved four charter amendments (Questions 2–5)
         creating faster review paths for affordable housing and modest land use changes.
-        This tracker monitors how those changes are affecting housing production in real time.
+        This section tracks projects through the approval process.
       </p>
 
       <div class="charter-cards">
@@ -131,7 +141,6 @@
       </div>
     </section>
 
-    <!-- PIPELINE SECTION -->
     <section id="pipeline" class="section">
       <h2>Review Pipeline</h2>
       <p class="section-desc">
@@ -146,7 +155,6 @@
       </div>
     </section>
 
-    <!-- TIMELINES SECTION -->
     <section id="timelines" class="section">
       <h2>Review Timelines</h2>
       <p class="section-desc">
@@ -157,23 +165,138 @@
       <div class="timelines-stats" id="timelines-stats"></div>
     </section>
 
-    <!-- PRODUCTION SECTION -->
-    <section id="production" class="section">
-      <h2>Affordable Housing Production</h2>
+    <section id="projects" class="section">
+      <h2 class="collapsible-header" data-target="projects-content">
+        <span class="toggle-icon">▶</span> Active Projects
+      </h2>
+      <div id="projects-content" class="collapsible-content collapsed">
       <p class="section-desc">
-        HPD-tracked affordable housing production by year. The 12 community districts with the
-        lowest production rates are eligible for the new Fast Track rezoning pathway (Q2).
+        All active land use applications currently being tracked through the review process.
       </p>
-      <div class="production-row">
-        <div class="chart-container" id="production-chart"></div>
-        <div class="chart-container" id="cd-chart"></div>
+      <div class="filters">
+        <select id="filter-borough">
+          <option value="">All Boroughs</option>
+          <option value="Manhattan">Manhattan</option>
+          <option value="Brooklyn">Brooklyn</option>
+          <option value="Queens">Queens</option>
+          <option value="Bronx">Bronx</option>
+          <option value="Staten Island">Staten Island</option>
+        </select>
+        <select id="filter-status">
+          <option value="">All Statuses</option>
+          <option value="Filed">Filed</option>
+          <option value="Noticed">Noticed</option>
+          <option value="In Public Review">In Public Review</option>
+        </select>
+        <select id="filter-ulurp">
+          <option value="">All Review Types</option>
+          <option value="ULURP">ULURP only</option>
+          <option value="ELURP">ELURP only (expedited)</option>
+          <option value="Non-ULURP">Non-ULURP only</option>
+        </select>
       </div>
-      <div class="bottom-12" id="bottom-12"></div>
+      <div class="table-container">
+        <table id="projects-table">
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Borough / CD</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Milestone</th>
+              <th>Filed</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="projects-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-footer" id="table-footer"></div>
+      </div>
     </section>
 
-    <!-- PERMITS SECTION -->
-    <section id="permits" class="section">
-      <h2>Permits &amp; Construction</h2>
+    <section id="completed" class="section">
+      <h2>Recently Completed Projects</h2>
+      <p class="section-desc">
+        Projects that completed the land use review process since 2020. Shows how long each took
+        and which pathway they used. Projects filed after Nov 2025 use the new charter rules.
+      </p>
+      <div class="chart-container" id="throughput-chart"></div>
+
+      <h3 class="collapsible-header" data-target="completed-table-content" style="font-size:1.1rem;margin-top:1.5rem;">
+        <span class="toggle-icon">▶</span> Project Details
+      </h3>
+      <div id="completed-table-content" class="collapsible-content collapsed">
+      <div class="table-container" style="margin-top:0.5rem;">
+        <table id="completed-table">
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Borough / CD</th>
+              <th>Type</th>
+              <th>Certified</th>
+              <th>Completed</th>
+              <th>Duration</th>
+              <th>MIH</th>
+              <th>Era</th>
+            </tr>
+          </thead>
+          <tbody id="completed-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-footer" id="completed-footer"></div>
+      </div>
+    </section>
+
+    <!-- PART 2: BUILDING PERMITS & CONSTRUCTION -->
+    <div style="background:var(--bg-card);border-left:4px solid var(--green);padding:1rem 1.5rem;margin:3rem 0 2rem;border-radius:var(--radius);">
+      <h2 style="margin:0;font-size:1.4rem;color:var(--green);">Part 2: Building Permits & Construction</h2>
+      <p style="margin:0.5rem 0 0;color:var(--text-muted);font-size:0.9rem;">Tracking projects from DOB permit filing through construction to certificate of occupancy</p>
+    </div>
+
+    
+
+    <section id="permit-process" class="section">
+      <h2>DOB Permit Process Overview</h2>
+      <p class="section-desc">
+        After a project completes land use review (or if it's as-of-right and doesn't need ULURP),
+        it enters the DOB building permit process. This is where approved projects become actual construction.
+      </p>
+
+      <div class="process-comparison">
+        <h3>The DOB Permit & Construction Process</h3>
+        <div class="process-diagrams">
+          <div class="process-diagram">
+            <h4>DOB Permit Timeline (~3-12 months depending on complexity)</h4>
+            <div class="process-steps">
+              <div class="step">Filed<br><small>Application submitted</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Plan Examiner Review<br><small>30-90 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Approved<br><small>Plans pass review</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Permit Issued<br><small>Construction can begin</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Construction<br><small>Months to years</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step final">CO Issued<br><small>Ready for occupancy</small></div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:1rem;padding:1rem;background:var(--bg-card-hover);border-radius:var(--radius);font-size:0.85rem;">
+          <strong>Key DOB Status Terms:</strong><br>
+          <strong>Filed:</strong> Application submitted to DOB<br>
+          <strong>Plan Examiner Review:</strong> DOB reviewing for building code compliance<br>
+          <strong>Approved:</strong> Plans approved, ready for permit issuance<br>
+          <strong>Permit Issued:</strong> Construction permitted to begin<br>
+          <strong>LOC Issued:</strong> Letter of Completion - construction substantially complete<br>
+          <strong>CO Issued:</strong> Certificate of Occupancy - building approved for people to move in
+        </div>
+      </div>
+    </section>
+
+    <section id="permits-aggregate" class="section">
+      <h2>Permit Trends (Aggregate)</h2>
       <p class="section-desc">
         DOB building permits with residential dwelling units — the downstream indicator
         of whether approved projects are actually being built.
@@ -184,7 +307,6 @@
       </div>
     </section>
 
-    <!-- INDIVIDUAL PERMIT FILINGS -->
     <section id="permit-filings" class="section">
       <h2 class="collapsible-header" data-target="permit-filings-content">
         <span class="toggle-icon">▶</span> Recent Permit Filings
@@ -244,91 +366,29 @@
       </div>
     </section>
 
-    <!-- COMPLETED PROJECTS (HISTORICAL) -->
-    <section id="completed" class="section">
-      <h2>Recently Completed Projects</h2>
-      <p class="section-desc">
-        Projects that completed the land use review process since 2020. Shows how long each took
-        and which pathway they used. Projects filed after Nov 2025 use the new charter rules.
-      </p>
-      <div class="chart-container" id="throughput-chart"></div>
+    <!-- PART 3: HOUSING PRODUCTION OUTCOMES -->
+    <div style="background:var(--bg-card);border-left:4px solid var(--purple);padding:1rem 1.5rem;margin:3rem 0 2rem;border-radius:var(--radius);">
+      <h2 style="margin:0;font-size:1.4rem;color:var(--purple);">Part 3: Housing Production Outcomes</h2>
+      <p style="margin:0.5rem 0 0;color:var(--text-muted);font-size:0.9rem;">Actual affordable housing units delivered — the final outcome of the review and construction process</p>
+    </div>
 
-      <h3 class="collapsible-header" data-target="completed-table-content" style="font-size:1.1rem;margin-top:1.5rem;">
-        <span class="toggle-icon">▶</span> Project Details
-      </h3>
-      <div id="completed-table-content" class="collapsible-content collapsed">
-      <div class="table-container" style="margin-top:0.5rem;">
-        <table id="completed-table">
-          <thead>
-            <tr>
-              <th>Project</th>
-              <th>Borough / CD</th>
-              <th>Type</th>
-              <th>Certified</th>
-              <th>Completed</th>
-              <th>Duration</th>
-              <th>MIH</th>
-              <th>Era</th>
-            </tr>
-          </thead>
-          <tbody id="completed-tbody"></tbody>
-        </table>
-      </div>
-      <div class="table-footer" id="completed-footer"></div>
-      </div>
-    </section>
+    
 
-    <!-- PROJECTS LIST -->
-    <section id="projects" class="section">
-      <h2 class="collapsible-header" data-target="projects-content">
-        <span class="toggle-icon">▶</span> Active Projects
-      </h2>
-      <div id="projects-content" class="collapsible-content collapsed">
+    <section id="production" class="section">
+      <h2>Affordable Housing Production</h2>
       <p class="section-desc">
-        All active land use applications currently being tracked through the review process.
+        HPD-tracked affordable housing production by year. The 12 community districts with the
+        lowest production rates are eligible for the new Fast Track rezoning pathway (Q2).
       </p>
-      <div class="filters">
-        <select id="filter-borough">
-          <option value="">All Boroughs</option>
-          <option value="Manhattan">Manhattan</option>
-          <option value="Brooklyn">Brooklyn</option>
-          <option value="Queens">Queens</option>
-          <option value="Bronx">Bronx</option>
-          <option value="Staten Island">Staten Island</option>
-        </select>
-        <select id="filter-status">
-          <option value="">All Statuses</option>
-          <option value="Filed">Filed</option>
-          <option value="Noticed">Noticed</option>
-          <option value="In Public Review">In Public Review</option>
-        </select>
-        <select id="filter-ulurp">
-          <option value="">All Review Types</option>
-          <option value="ULURP">ULURP only</option>
-          <option value="ELURP">ELURP only (expedited)</option>
-          <option value="Non-ULURP">Non-ULURP only</option>
-        </select>
+      <div class="production-row">
+        <div class="chart-container" id="production-chart"></div>
+        <div class="chart-container" id="cd-chart"></div>
       </div>
-      <div class="table-container">
-        <table id="projects-table">
-          <thead>
-            <tr>
-              <th>Project</th>
-              <th>Borough / CD</th>
-              <th>Type</th>
-              <th>Status</th>
-              <th>Milestone</th>
-              <th>Filed</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="projects-tbody"></tbody>
-        </table>
-      </div>
-      <div class="table-footer" id="table-footer"></div>
-      </div>
+      <div class="bottom-12" id="bottom-12"></div>
     </section>
   </main>
+
+</main>
 
   <footer>
     <p>
@@ -345,6 +405,6 @@
     </p>
   </footer>
 
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
