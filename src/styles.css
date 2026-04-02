@@ -71,6 +71,27 @@ nav a {
 }
 nav a:hover { color: var(--text); text-decoration: none; background: var(--bg-card-hover); }
 nav a.active { color: var(--accent); border-bottom-color: var(--accent); }
+nav a.nav-parent {
+  font-weight: 600;
+  color: var(--text);
+}
+nav a.nav-child {
+  padding-left: 2rem;
+  font-size: 0.8rem;
+  position: relative;
+}
+nav a.nav-child::before {
+  content: '└';
+  position: absolute;
+  left: 1rem;
+  color: var(--border);
+}
+nav a.nav-parent.active {
+  color: var(--accent);
+}
+nav a.nav-child.active {
+  color: var(--accent);
+}
 
 /* === Main === */
 main { max-width: 1400px; margin: 0 auto; padding: 1.5rem; }

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NYC Housing Tracker — Post-2025 Charter Amendments</title>
+  <link rel="stylesheet" href="styles.css?v=7">
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>NYC Housing Tracker</h1>
+      <p class="subtitle">Tracking the impact of the 2025 Charter Amendments on housing production</p>
+      <div class="last-updated" id="last-updated">Loading data...</div>
+    </div>
+  </header>
+
+  <nav id="nav">
+    <a href="#land-use-review" class="active">Land Use Review</a>
+    <a href="#pipeline">Pipeline</a>
+    <a href="#timelines">Timelines</a>
+    <a href="#projects">Active Projects</a>
+    <a href="#completed">Completed Projects</a>
+    <a href="#permits-construction">Permits & Construction</a>
+    <a href="#permit-process">Permit Process</a>
+    <a href="#permits-aggregate">Permit Trends</a>
+    <a href="#permit-filings">Recent Filings</a>
+    <a href="#production">Housing Production</a>
+  </nav>
+
+  <main>
+    <!-- PART 1: LAND USE REVIEW PROCESS -->
+    <div style="background:var(--bg-card);border-left:4px solid var(--accent);padding:1rem 1.5rem;margin:2rem 0 2rem;border-radius:var(--radius);">
+      <h2 style="margin:0;font-size:1.4rem;color:var(--accent);">Part 1: Land Use Review Process</h2>
+      <p style="margin:0.5rem 0 0;color:var(--text-muted);font-size:0.9rem;">Tracking projects through ULURP/ELURP approval — from filing to City Council vote</p>
+    </div>
+
+    <section id="land-use-review" class="section">
+      <h2>Land Use Review Overview</h2>
+      <p class="section-desc">
+        In November 2025, NYC voters approved four charter amendments (Questions 2–5)
+        creating faster review paths for affordable housing and modest land use changes.
+        This section tracks projects through the approval process.
+      </p>
+
+      <div class="charter-cards">
+        <div class="charter-card">
+          <div class="card-badge q2">Q2</div>
+          <h3>Fast Track Affordable Housing</h3>
+          <p>Two new pathways: <strong>Board of Standards and Appeals (BSA) Zoning Action</strong> for publicly financed affordable housing (~3 mo vs 7),
+            and <strong>Affordable Housing Fast Track</strong> for rezonings in the 12 lowest-producing community districts.</p>
+        </div>
+        <div class="charter-card">
+          <div class="card-badge q3">Q3</div>
+          <h3>ELURP — Expedited Review</h3>
+          <p>New <strong>Expedited Land Use Review Procedure</strong> for modest housing (&le;45ft height, &le;30% capacity increase),
+            dispositions, and infrastructure. Community Board + concurrent Borough President review, then City Planning Commission decides (no Council).</p>
+        </div>
+        <div class="charter-card">
+          <div class="card-badge q4">Q4</div>
+          <h3>Housing Appeals Board</h3>
+          <p>3-member board (Speaker + Borough President + Mayor) can <strong>override Council rejections</strong>
+            of affordable housing applications with a 2-of-3 vote.</p>
+        </div>
+        <div class="charter-card">
+          <div class="card-badge q5">Q5</div>
+          <h3>Digital City Map</h3>
+          <p>Consolidating 8,000+ paper maps into one <strong>digital City Map</strong>.
+            Speeds up projects that need map confirmation. Digital by Jan 2029.</p>
+        </div>
+      </div>
+
+      <div class="kpi-row" id="kpi-row">
+        <div class="kpi">
+          <div class="kpi-value" id="kpi-active">—</div>
+          <div class="kpi-label">Active Land Use Projects</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-value" id="kpi-in-review">—</div>
+          <div class="kpi-label">In Public Review</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-value" id="kpi-mih">—</div>
+          <div class="kpi-label">Expedited Land Use Review (ELURP) Projects</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-value" id="kpi-affordable-units">—</div>
+          <div class="kpi-label">Affordable Units (2025 YTD)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-value" id="kpi-permits">—</div>
+          <div class="kpi-label">Residential Permits (2025)</div>
+        </div>
+      </div>
+
+      <div class="process-comparison">
+        <h3>How the Review Process Changed</h3>
+        <div class="process-diagrams">
+          <div class="process-diagram">
+            <h4>Old: Uniform Land Use Review Procedure / ULURP (~7 months)</h4>
+            <div class="process-steps">
+              <div class="step">Pre-Certification</div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Community Board<br><small>60 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Borough President<br><small>30 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">City Planning Commission<br><small>60 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">City Council<br><small>50 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Mayor<br><small>5 days</small></div>
+            </div>
+          </div>
+          <div class="process-diagram new-process">
+            <h4>New: Expedited Land Use Review / Fast Track (~3 months)</h4>
+            <div class="process-steps">
+              <div class="step">Pre-Certification</div>
+              <div class="arrow">&rarr;</div>
+              <div class="step concurrent">Community Board + Borough President<br><small>60 days (concurrent)</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">City Planning Commission<br><small>30 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step final">Done</div>
+            </div>
+          </div>
+          <div class="process-diagram bsa-process">
+            <h4>New: Board of Standards and Appeals Zoning Action (~3 months)</h4>
+            <div class="process-steps">
+              <div class="step">Community Board Review<br><small>60 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Board of Standards and Appeals Hearing<br><small>30 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step final">Done</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PIPELINE SECTION -->
+    <section id="pipeline" class="section">
+      <h2>Review Pipeline</h2>
+      <p class="section-desc">
+        Active land use projects by their current stage in the review process.
+        Projects in the new expedited pathways (Expedited Land Use Review, Fast Track, Board of Standards and Appeals) are highlighted.
+      </p>
+      <div class="pipeline-container" id="pipeline-chart"></div>
+      <div class="pipeline-legend">
+        <span class="legend-item"><span class="legend-dot ulurp"></span> ULURP (standard)</span>
+        <span class="legend-item"><span class="legend-dot elurp"></span> ELURP (expedited — new)</span>
+        <span class="legend-item"><span class="legend-dot non-ulurp"></span> Non-ULURP</span>
+      </div>
+    </section>
+
+    <!-- TIMELINES SECTION -->
+    <section id="timelines" class="section">
+      <h2>Review Timelines</h2>
+      <p class="section-desc">
+        How long are projects spending in each review stage? Comparing actual durations
+        to the statutory limits. This is where the charter amendments should show impact.
+      </p>
+      <div class="timelines-container" id="timelines-chart"></div>
+      <div class="timelines-stats" id="timelines-stats"></div>
+    </section>
+
+    <!-- PART 3: HOUSING PRODUCTION OUTCOMES -->
+    <div style="background:var(--bg-card);border-left:4px solid var(--purple);padding:1rem 1.5rem;margin:3rem 0 2rem;border-radius:var(--radius);">
+      <h2 style="margin:0;font-size:1.4rem;color:var(--purple);">Part 3: Housing Production Outcomes</h2>
+      <p style="margin:0.5rem 0 0;color:var(--text-muted);font-size:0.9rem;">Actual affordable housing units delivered — the final outcome of the review and construction process</p>
+    </div>
+
+    <section id="production" class="section">
+      <h2>Affordable Housing Production</h2>
+      <p class="section-desc">
+        HPD-tracked affordable housing production by year. The 12 community districts with the
+        lowest production rates are eligible for the new Fast Track rezoning pathway (Q2).
+      </p>
+      <div class="production-row">
+        <div class="chart-container" id="production-chart"></div>
+        <div class="chart-container" id="cd-chart"></div>
+      </div>
+      <div class="bottom-12" id="bottom-12"></div>
+    </section>
+
+    <!-- PART 2: BUILDING PERMITS & CONSTRUCTION -->
+    <div style="background:var(--bg-card);border-left:4px solid var(--green);padding:1rem 1.5rem;margin:3rem 0 2rem;border-radius:var(--radius);">
+      <h2 style="margin:0;font-size:1.4rem;color:var(--green);">Part 2: Building Permits & Construction</h2>
+      <p style="margin:0.5rem 0 0;color:var(--text-muted);font-size:0.9rem;">Tracking projects from DOB permit filing through construction to certificate of occupancy</p>
+    </div>
+
+    <section id="permit-process" class="section">
+      <h2>DOB Permit Process Overview</h2>
+      <p class="section-desc">
+        After a project completes land use review (or if it's as-of-right and doesn't need ULURP),
+        it enters the DOB building permit process. This is where approved projects become actual construction.
+      </p>
+
+      <div class="process-comparison">
+        <h3>The DOB Permit & Construction Process</h3>
+        <div class="process-diagrams">
+          <div class="process-diagram">
+            <h4>DOB Permit Timeline (~3-12 months depending on complexity)</h4>
+            <div class="process-steps">
+              <div class="step">Filed<br><small>Application submitted</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Plan Examiner Review<br><small>30-90 days</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Approved<br><small>Plans pass review</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Permit Issued<br><small>Construction can begin</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step">Construction<br><small>Months to years</small></div>
+              <div class="arrow">&rarr;</div>
+              <div class="step final">CO Issued<br><small>Ready for occupancy</small></div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:1rem;padding:1rem;background:var(--bg-card-hover);border-radius:var(--radius);font-size:0.85rem;">
+          <strong>Key DOB Status Terms:</strong><br>
+          <strong>Filed:</strong> Application submitted to DOB<br>
+          <strong>Plan Examiner Review:</strong> DOB reviewing for building code compliance<br>
+          <strong>Approved:</strong> Plans approved, ready for permit issuance<br>
+          <strong>Permit Issued:</strong> Construction permitted to begin<br>
+          <strong>LOC Issued:</strong> Letter of Completion - construction substantially complete<br>
+          <strong>CO Issued:</strong> Certificate of Occupancy - building approved for people to move in
+        </div>
+      </div>
+    </section>
+
+    <section id="permits-aggregate" class="section">
+      <h2>Permit Trends (Aggregate)</h2>
+      <p class="section-desc">
+        DOB building permits with residential dwelling units — the downstream indicator
+        of whether approved projects are actually being built.
+      </p>
+      <div class="permits-row">
+        <div class="chart-container" id="permits-chart"></div>
+        <div class="chart-container" id="permits-status-chart"></div>
+      </div>
+    </section>
+
+    <!-- INDIVIDUAL PERMIT FILINGS -->
+    <section id="permit-filings" class="section">
+      <h2 class="collapsible-header" data-target="permit-filings-content">
+        <span class="toggle-icon">▶</span> Recent Permit Filings
+      </h2>
+      <div id="permit-filings-content" class="collapsible-content collapsed">
+      <p class="section-desc">
+        Individual DOB building permit filings for residential projects. These are the specific buildings
+        moving from planning to construction — showing addresses, unit counts, and current permit status.
+      </p>
+      <div class="filters">
+        <select id="filter-dob-borough">
+          <option value="">All Boroughs</option>
+          <option value="MANHATTAN">Manhattan</option>
+          <option value="BROOKLYN">Brooklyn</option>
+          <option value="QUEENS">Queens</option>
+          <option value="BRONX">Bronx</option>
+          <option value="STATEN ISLAND">Staten Island</option>
+        </select>
+        <select id="filter-dob-status">
+          <option value="">All Statuses</option>
+          <option value="Approved">Approved</option>
+          <option value="Permit Issued">Permit Issued</option>
+          <option value="CO Issued">CO Issued</option>
+          <option value="LOC Issued">LOC Issued</option>
+          <option value="Plan Examiner Review">Plan Examiner Review</option>
+        </select>
+        <select id="filter-dob-job-type">
+          <option value="">All Job Types</option>
+          <option value="New Building">New Building</option>
+          <option value="Alteration">Alteration</option>
+          <option value="Demolition">Demolition</option>
+        </select>
+        <label style="font-size:0.85rem;margin-left:0.5rem;">
+          From: <input type="date" id="filter-dob-date-from" style="padding:0.4rem;border:1px solid var(--border);border-radius:4px;font-size:0.85rem;">
+        </label>
+        <label style="font-size:0.85rem;">
+          To: <input type="date" id="filter-dob-date-to" style="padding:0.4rem;border:1px solid var(--border);border-radius:4px;font-size:0.85rem;">
+        </label>
+      </div>
+      <div class="table-container">
+        <table id="dob-filings-table">
+          <thead>
+            <tr>
+              <th>Address</th>
+              <th>Borough / CD</th>
+              <th>Units</th>
+              <th>Job Type</th>
+              <th>Status</th>
+              <th>Filed</th>
+              <th>Cost</th>
+            </tr>
+          </thead>
+          <tbody id="dob-filings-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-footer" id="dob-filings-footer"></div>
+      </div>
+    </section>
+
+    <!-- COMPLETED PROJECTS (HISTORICAL) -->
+    <section id="completed" class="section">
+      <h2>Recently Completed Projects</h2>
+      <p class="section-desc">
+        Projects that completed the land use review process since 2020. Shows how long each took
+        and which pathway they used. Projects filed after Nov 2025 use the new charter rules.
+      </p>
+      <div class="chart-container" id="throughput-chart"></div>
+
+      <h3 class="collapsible-header" data-target="completed-table-content" style="font-size:1.1rem;margin-top:1.5rem;">
+        <span class="toggle-icon">▶</span> Project Details
+      </h3>
+      <div id="completed-table-content" class="collapsible-content collapsed">
+      <div class="table-container" style="margin-top:0.5rem;">
+        <table id="completed-table">
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Borough / CD</th>
+              <th>Type</th>
+              <th>Certified</th>
+              <th>Completed</th>
+              <th>Duration</th>
+              <th>MIH</th>
+              <th>Era</th>
+            </tr>
+          </thead>
+          <tbody id="completed-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-footer" id="completed-footer"></div>
+      </div>
+    </section>
+
+    <!-- PROJECTS LIST -->
+    <section id="projects" class="section">
+      <h2 class="collapsible-header" data-target="projects-content">
+        <span class="toggle-icon">▶</span> Active Projects
+      </h2>
+      <div id="projects-content" class="collapsible-content collapsed">
+      <p class="section-desc">
+        All active land use applications currently being tracked through the review process.
+      </p>
+      <div class="filters">
+        <select id="filter-borough">
+          <option value="">All Boroughs</option>
+          <option value="Manhattan">Manhattan</option>
+          <option value="Brooklyn">Brooklyn</option>
+          <option value="Queens">Queens</option>
+          <option value="Bronx">Bronx</option>
+          <option value="Staten Island">Staten Island</option>
+        </select>
+        <select id="filter-status">
+          <option value="">All Statuses</option>
+          <option value="Filed">Filed</option>
+          <option value="Noticed">Noticed</option>
+          <option value="In Public Review">In Public Review</option>
+        </select>
+        <select id="filter-ulurp">
+          <option value="">All Review Types</option>
+          <option value="ULURP">ULURP only</option>
+          <option value="ELURP">ELURP only (expedited)</option>
+          <option value="Non-ULURP">Non-ULURP only</option>
+        </select>
+      </div>
+      <div class="table-container">
+        <table id="projects-table">
+          <thead>
+            <tr>
+              <th>Project</th>
+              <th>Borough / CD</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Milestone</th>
+              <th>Filed</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="projects-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-footer" id="table-footer"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      Data from <a href="https://data.cityofnewyork.us" target="_blank">NYC Open Data</a>:
+      <a href="https://data.cityofnewyork.us/d/hgx4-8ukb" target="_blank">ZAP Project Data</a>,
+      <a href="https://data.cityofnewyork.us/d/hg8x-zxpr" target="_blank">HPD Affordable Housing Production</a>,
+      <a href="https://data.cityofnewyork.us/d/w9ak-ipjd" target="_blank">DOB NOW Job Filings</a>,
+      <a href="https://data.cityofnewyork.us/d/ic3t-wcy2" target="_blank">DOB Job Application Filings</a>.
+      Updated live from city APIs.
+    </p>
+    <p>
+      <a href="https://zap.planning.nyc.gov/projects" target="_blank">ZAP Portal</a> &middot;
+      Charter amendments passed November 2025 (Questions 2, 3, 4, 5).
+    </p>
+  </footer>
+
+  <script src="app.js?v=7"></script>
+</body>
+</html>

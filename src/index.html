@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NYC Housing Tracker — Post-2025 Charter Amendments</title>
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
   <header>
@@ -16,16 +16,16 @@
   </header>
 
   <nav id="nav">
-    <a href="#land-use-review" class="active">Land Use Review</a>
-    <a href="#pipeline">Pipeline</a>
-    <a href="#timelines">Timelines</a>
-    <a href="#projects">Active Projects</a>
-    <a href="#completed">Completed Projects</a>
-    <a href="#permits-construction">Permits & Construction</a>
-    <a href="#permit-process">Permit Process</a>
-    <a href="#permits-aggregate">Permit Trends</a>
-    <a href="#permit-filings">Recent Filings</a>
-    <a href="#production">Housing Production</a>
+    <a href="#land-use-review" class="nav-parent active" data-parent="land-use">Land Use Review</a>
+    <a href="#pipeline" class="nav-child" data-parent="land-use">Pipeline</a>
+    <a href="#timelines" class="nav-child" data-parent="land-use">Timelines</a>
+    <a href="#projects" class="nav-child" data-parent="land-use">Active Projects</a>
+    <a href="#completed" class="nav-child" data-parent="land-use">Completed Projects</a>
+    <a href="#permits-construction" class="nav-parent" data-parent="permits">Permits & Construction</a>
+    <a href="#permit-process" class="nav-child" data-parent="permits">Permit Process</a>
+    <a href="#permits-aggregate" class="nav-child" data-parent="permits">Permit Trends</a>
+    <a href="#permit-filings" class="nav-child" data-parent="permits">Recent Filings</a>
+    <a href="#production" class="nav-parent" data-parent="production">Housing Production</a>
   </nav>
 
   <main>
@@ -249,7 +249,7 @@
     </section>
 
     <!-- PART 2: BUILDING PERMITS & CONSTRUCTION -->
-    <div style="background:var(--bg-card);border-left:4px solid var(--green);padding:1rem 1.5rem;margin:3rem 0 2rem;border-radius:var(--radius);">
+    <div id="permits-construction" style="background:var(--bg-card);border-left:4px solid var(--green);padding:1rem 1.5rem;margin:3rem 0 2rem;border-radius:var(--radius);">
       <h2 style="margin:0;font-size:1.4rem;color:var(--green);">Part 2: Building Permits & Construction</h2>
       <p style="margin:0.5rem 0 0;color:var(--text-muted);font-size:0.9rem;">Tracking projects from DOB permit filing through construction to certificate of occupancy</p>
     </div>
@@ -405,6 +405,6 @@
     </p>
   </footer>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

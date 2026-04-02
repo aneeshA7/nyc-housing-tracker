@@ -1003,7 +1003,11 @@ function renderCompletedProjects() {
 
 function setupNav() {
   const sections = document.querySelectorAll('.section');
+  const dividers = document.querySelectorAll('[id^="permits-construction"]');
   const navLinks = document.querySelectorAll('nav a');
+
+  // Observe both sections and part dividers
+  const observables = [...sections, ...dividers];
 
   const observer = new IntersectionObserver(
     (entries) => {
@@ -1011,14 +1015,22 @@ function setupNav() {
         if (entry.isIntersecting) {
           navLinks.forEach(l => l.classList.remove('active'));
           const link = document.querySelector(`nav a[href="#${entry.target.id}"]`);
-          if (link) link.classList.add('active');
+          if (link) {
+            link.classList.add('active');
+            // If this is a child link, also highlight its parent
+            const parentGroup = link.getAttribute('data-parent');
+            if (parentGroup && link.classList.contains('nav-child')) {
+              const parentLink = document.querySelector(`nav a.nav-parent[data-parent="${parentGroup}"]`);
+              if (parentLink) parentLink.classList.add('active');
+            }
+          }
         }
       }
     },
     { rootMargin: '-20% 0px -70% 0px' }
   );
 
-  sections.forEach(s => observer.observe(s));
+  observables.forEach(s => observer.observe(s));
 
   // Smooth scroll
   navLinks.forEach(link => {
