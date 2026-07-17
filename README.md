@@ -27,10 +27,19 @@ The tracker loads HPD and DOB data live from the Socrata API. ZAP data comes fro
 
 ## Updating ZAP data
 
-1. Download the latest CSV from [DCP's dataset page](https://www.nyc.gov/content/planning/pages/resources/datasets/zoning-application-portal)
-2. Place it at `data/zap_projects.csv`
-3. Run `python3 convert_csv.py`
-4. This produces `src/zap_projects.json`, which the tracker loads
+The easiest way is using the Claude Code skill:
+
+```
+/update-data
+```
+
+This checks the remote freshness, downloads the CSV if newer, and regenerates the JSON.
+
+Manually:
+
+1. Download the latest CSV: `curl -o data/zap_projects.csv "https://data.cityofnewyork.us/api/views/hgx4-8ukb/rows.csv?accessType=DOWNLOAD"`
+2. Run `python3 convert_csv.py`
+3. This produces `src/zap_projects.json`, which the tracker loads
 
 ## Running locally
 
