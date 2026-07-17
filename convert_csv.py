@@ -45,6 +45,15 @@ FIELDS = [
 ]
 
 
+def normalize_date(val: str) -> str:
+    """Convert MM/DD/YYYY to YYYY-MM-DD. Pass through if already ISO format."""
+    if '/' in val:
+        parts = val.split('/')
+        if len(parts) == 3:
+            return f'{parts[2]}-{parts[0].zfill(2)}-{parts[1].zfill(2)}'
+    return val
+
+
 def main() -> None:
     if not os.path.exists(CSV_PATH):
         print(f'Error: {CSV_PATH} not found.')
@@ -56,6 +65,13 @@ def main() -> None:
     # (CSV has "True"/"False", JS expects "true"/"false")
     bool_fields = {'mih_flag', 'flood_zone_a', 'flood_zone_shadedx'}
 
+    # Date fields that may be in MM/DD/YYYY or YYYY-MM-DD format
+    date_fields = {
+        'current_milestone_date', 'current_envmilestone_date',
+        'app_filed_date', 'noticed_date', 'certified_referred',
+        'approval_date', 'completed_date',
+    }
+
     rows = []
     with open(CSV_PATH, newline='', encoding='utf-8') as f:
         reader = csv.DictReader(f)
@@ -64,7 +80,11 @@ def main() -> None:
             for field in FIELDS:
                 val = row.get(field, '').strip()
                 if val:
-                    trimmed[field] = val.lower() if field in bool_fields else val
+                    if field in date_fields:
+                        val = normalize_date(val)
+                    elif field in bool_fields:
+                        val = val.lower()
+                    trimmed[field] = val
             rows.append(trimmed)
 
     # Separate into active and recently completed for smaller payloads

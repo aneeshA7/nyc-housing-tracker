@@ -307,6 +307,29 @@ function renderPipeline() {
     'Final / Completed', 'Other',
   ];
 
+  // Map pipeline stages to their coarser public_status phase
+  const PHASE_MAP = {
+    'Pre-Filing': 'Filed',
+    'Filed / Under Review': 'Filed',
+    'Pre-Certification': 'Noticed',
+    'Community Board': 'In Public Review',
+    'Borough President': 'In Public Review',
+    'Borough Board': 'In Public Review',
+    'City Planning Commission': 'In Public Review',
+    'City Council': 'In Public Review',
+    'Mayor': 'In Public Review',
+    'Final / Completed': 'Completed',
+    'Other': 'Other',
+  };
+
+  const PHASE_COLORS = {
+    'Filed': 'var(--accent)',
+    'Noticed': 'var(--yellow)',
+    'In Public Review': 'var(--green)',
+    'Completed': 'var(--purple)',
+    'Other': 'var(--text-muted)',
+  };
+
   for (const stage of orderedStages) {
     stageGroups[stage] = [];
   }
@@ -321,9 +344,21 @@ function renderPipeline() {
   const maxCount = Math.max(...Object.values(stageGroups).map(arr => arr.length), 1);
 
   let html = '';
+  let currentPhase = null;
   for (const stage of orderedStages) {
     const projects = stageGroups[stage];
     if (projects.length === 0) continue;
+
+    const phase = PHASE_MAP[stage];
+    if (phase !== currentPhase) {
+      if (currentPhase !== null) html += '</div>';
+      currentPhase = phase;
+      const color = PHASE_COLORS[phase] || 'var(--text-muted)';
+      html += `
+        <div class="pipeline-phase-group" style="border-left: 3px solid ${color}; padding-left: 0.75rem; margin-bottom: 1rem;">
+          <div class="pipeline-phase-label" style="font-size: 0.7rem; font-weight: 600; color: ${color}; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem;">${phase}</div>
+      `;
+    }
 
     const ulurpCount = projects.filter(p => p.ulurp_non === 'ULURP').length;
     const elurpCount = projects.filter(p => p.ulurp_non === 'ELURP').length;
@@ -368,6 +403,7 @@ function renderPipeline() {
       </div>
     `;
   }
+  if (currentPhase !== null) html += '</div>';
 
   container.innerHTML = html || '<div class="loading">No active projects found</div>';
 }
