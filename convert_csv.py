@@ -85,6 +85,14 @@ def main() -> None:
                     elif field in bool_fields:
                         val = val.lower()
                     trimmed[field] = val
+            # Some completed projects have no completed_date in the export.
+            # Fall back to approval date, then the date of the final milestone.
+            if trimmed.get('project_status') == 'Complete' and not trimmed.get('completed_date'):
+                fallback = (row.get('approval_date', '').strip()
+                            or row.get('current_milestone_date', '').strip())
+                if fallback:
+                    trimmed['completed_date'] = normalize_date(fallback)
+                    trimmed['completed_date_inferred'] = 'true'
             rows.append(trimmed)
 
     # Separate into active and recently completed for smaller payloads

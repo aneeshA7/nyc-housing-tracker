@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NYC Housing Tracker — Post-2025 Charter Amendments</title>
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <header>
@@ -73,34 +73,17 @@
         </div>
       </div>
 
-      <div class="kpi-row" id="kpi-row">
-        <div class="kpi">
-          <div class="kpi-value" id="kpi-active">—</div>
-          <div class="kpi-label">Active Land Use Projects</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-value" id="kpi-in-review">—</div>
-          <div class="kpi-label">In Public Review</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-value" id="kpi-mih">—</div>
-          <div class="kpi-label">Expedited Land Use Review (ELURP) Projects</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-value" id="kpi-affordable-units">—</div>
-          <div class="kpi-label">Affordable Units (2025 YTD)</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-value" id="kpi-permits">—</div>
-          <div class="kpi-label">Residential Permits (2025)</div>
-        </div>
-      </div>
-
       <div class="process-comparison">
         <h3>How the Review Process Changed</h3>
+        <p class="section-desc" style="margin-bottom:1rem;">
+          The amendments created three new paths. Two of them (Q2 Fast Track and Q3 ELURP) use the
+          same steps but cover different projects. The third (Q2 BSA Zoning Action) skips City Planning entirely.
+          Q4 and Q5 don't add a new review path.
+        </p>
         <div class="process-diagrams">
           <div class="process-diagram">
-            <h4>Old: Uniform Land Use Review Procedure / ULURP (~7 months)</h4>
+            <h4>Before: Uniform Land Use Review Procedure / ULURP (~7 months)</h4>
+            <p class="process-who">Still used for large rezonings and anything needing a full environmental impact statement.</p>
             <div class="process-steps">
               <div class="step">Pre-Certification</div>
               <div class="arrow">&rarr;</div>
@@ -116,7 +99,10 @@
             </div>
           </div>
           <div class="process-diagram new-process">
-            <h4>New: Expedited Land Use Review / Fast Track (~3 months)</h4>
+            <h4><span class="card-badge q2 inline">Q2</span><span class="card-badge q3 inline">Q3</span> New: Affordable Housing Fast Track and Expedited Land Use Review / ELURP (~3 months)</h4>
+            <p class="process-who"><strong>Q2 Fast Track:</strong> affordable housing rezonings in the 12 lowest-producing community districts.
+              <strong>Q3 ELURP:</strong> modest changes (&le;45ft height or &le;30% more capacity), dispositions, and infrastructure.
+              Both skip the City Council vote.</p>
             <div class="process-steps">
               <div class="step">Pre-Certification</div>
               <div class="arrow">&rarr;</div>
@@ -128,7 +114,8 @@
             </div>
           </div>
           <div class="process-diagram bsa-process">
-            <h4>New: Board of Standards and Appeals Zoning Action (~3 months)</h4>
+            <h4><span class="card-badge q2 inline">Q2</span> New: Board of Standards and Appeals (BSA) Zoning Action (~3 months)</h4>
+            <p class="process-who">Publicly financed affordable housing in any district. Skips the Borough President, City Planning Commission, and City Council.</p>
             <div class="process-steps">
               <div class="step">Community Board Review<br><small>60 days</small></div>
               <div class="arrow">&rarr;</div>
@@ -144,21 +131,25 @@
     <section id="pipeline" class="section">
       <h2>Review Pipeline</h2>
       <p class="section-desc">
-        Active land use projects by their current stage in the review process.
+        Active land use projects by their current stage in the review process, plus projects that
+        completed review since the charter amendments took effect (Nov 2025).
         Projects in the new expedited pathways (Expedited Land Use Review, Fast Track, Board of Standards and Appeals) are highlighted.
       </p>
-      <div class="pipeline-container" id="pipeline-chart"></div>
       <div class="pipeline-legend">
+        <span class="legend-title">Review type (bar color)</span>
         <span class="legend-item"><span class="legend-dot ulurp"></span> ULURP (standard)</span>
         <span class="legend-item"><span class="legend-dot elurp"></span> ELURP (expedited — new)</span>
         <span class="legend-item"><span class="legend-dot non-ulurp"></span> Non-ULURP</span>
       </div>
       <div class="pipeline-legend" style="margin-top: 0.5rem;">
-        <span class="legend-item"><span class="legend-dot" style="background: var(--accent);"></span> Filed</span>
-        <span class="legend-item"><span class="legend-dot" style="background: var(--yellow);"></span> Noticed</span>
-        <span class="legend-item"><span class="legend-dot" style="background: var(--green);"></span> In Public Review</span>
-        <span class="legend-item"><span class="legend-dot" style="background: var(--purple);"></span> Completed</span>
+        <span class="legend-title">Phase (left edge)</span>
+        <span class="legend-item"><span class="legend-line phase-filed"></span> Filed</span>
+        <span class="legend-item"><span class="legend-line phase-noticed"></span> Noticed</span>
+        <span class="legend-item"><span class="legend-line phase-review"></span> In Public Review</span>
+        <span class="legend-item"><span class="legend-line phase-completed"></span> Completed</span>
       </div>
+      <div class="pipeline-container" id="pipeline-chart" style="margin-top:1rem;"></div>
+      <p class="pipeline-note" id="elurp-note"></p>
     </section>
 
     <section id="timelines" class="section">
@@ -411,6 +402,6 @@
     </p>
   </footer>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

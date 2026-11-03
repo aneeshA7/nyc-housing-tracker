@@ -42,8 +42,8 @@ const MILESTONE_STAGE_MAP = {
   'City Council Review': 'City Council',
   'City Council Vote': 'City Council',
   'Mayoral Review': 'Mayor',
-  'Final Letter Sent': 'Final / Completed',
-  'Project Completed': 'Final / Completed',
+  'Final Letter Sent': 'Final Letter Sent (closing out)',
+  'Project Completed': 'Final Letter Sent (closing out)',
 };
 
 // Community district names (partial — covers key ones)
@@ -258,7 +258,6 @@ async function fetchAllData() {
 // ── Rendering ──
 
 function renderAll() {
-  renderKPIs();
   renderPipeline();
   renderTimelines();
   renderProduction();
@@ -266,31 +265,6 @@ function renderAll() {
   renderDOBFilingsTable();
   renderCompletedProjects();
   renderProjectsTable();
-}
-
-// ── KPIs ──
-
-function renderKPIs() {
-  const active = allProjects.length;
-  const inReview = allProjects.filter(p => p.public_status === 'In Public Review').length;
-  const elurp = allProjects.filter(p => p.ulurp_non === 'ELURP').length;
-
-  // HPD affordable units for current year
-  const currentYear = new Date().getFullYear().toString();
-  const yearUnits = hpdData
-    .filter(r => r.year === currentYear)
-    .reduce((sum, r) => sum + Number(r.total_units || 0), 0);
-
-  // DOB permits for current year
-  const yearPermits = dobData
-    .filter(r => r.year === currentYear)
-    .reduce((sum, r) => sum + Number(r.filings || 0), 0);
-
-  document.getElementById('kpi-active').textContent = formatNumber(active);
-  document.getElementById('kpi-in-review').textContent = formatNumber(inReview);
-  document.getElementById('kpi-mih').textContent = formatNumber(elurp);
-  document.getElementById('kpi-affordable-units').textContent = formatNumber(yearUnits);
-  document.getElementById('kpi-permits').textContent = formatNumber(yearPermits);
 }
 
 // ── Pipeline ──
@@ -304,7 +278,7 @@ function renderPipeline() {
     'Pre-Filing', 'Filed / Under Review', 'Pre-Certification',
     'Community Board', 'Borough President', 'Borough Board',
     'City Planning Commission', 'City Council', 'Mayor',
-    'Final / Completed', 'Other',
+    'Final Letter Sent (closing out)', 'Completed since Nov 2025', 'Other',
   ];
 
   // Map pipeline stages to their coarser public_status phase
@@ -318,15 +292,16 @@ function renderPipeline() {
     'City Planning Commission': 'In Public Review',
     'City Council': 'In Public Review',
     'Mayor': 'In Public Review',
-    'Final / Completed': 'Completed',
+    'Final Letter Sent (closing out)': 'Completed',
+    'Completed since Nov 2025': 'Completed',
     'Other': 'Other',
   };
 
   const PHASE_COLORS = {
-    'Filed': 'var(--accent)',
-    'Noticed': 'var(--yellow)',
-    'In Public Review': 'var(--green)',
-    'Completed': 'var(--purple)',
+    'Filed': 'var(--phase-filed)',
+    'Noticed': 'var(--phase-noticed)',
+    'In Public Review': 'var(--phase-review)',
+    'Completed': 'var(--phase-completed)',
     'Other': 'var(--text-muted)',
   };
 
@@ -339,6 +314,12 @@ function renderPipeline() {
     if (!stageGroups[stage]) stageGroups[stage] = [];
     stageGroups[stage].push(p);
   }
+
+  // Projects that finished review after the charter took effect. These are no longer
+  // "Active" in ZAP, so they come from the completed list rather than allProjects.
+  stageGroups['Completed since Nov 2025'] = recentCompletedProjects.filter(
+    p => p.completed_date && new Date(p.completed_date) >= CHARTER_EFFECTIVE
+  );
 
   // Find max for scaling
   const maxCount = Math.max(...Object.values(stageGroups).map(arr => arr.length), 1);
@@ -406,6 +387,13 @@ function renderPipeline() {
   if (currentPhase !== null) html += '</div>';
 
   container.innerHTML = html || '<div class="loading">No active projects found</div>';
+
+  // Explain the ELURP count, which is small because DCP only recently started tagging it
+  const activeElurp = allProjects.filter(p => p.ulurp_non === 'ELURP').length;
+  const doneElurp = stageGroups['Completed since Nov 2025'].filter(p => p.ulurp_non === 'ELURP').length;
+  document.getElementById('elurp-note').textContent =
+    `ELURP: ${activeElurp} active and ${doneElurp} completed. These are the only projects DCP has tagged as ELURP so far. ` +
+    `Projects may also be using the new paths without being tagged, and this snapshot only runs through the date shown at the top.`;
 }
 
 // ── Timelines ──
@@ -419,8 +407,9 @@ function renderTimelines() {
   const preCharter = [];
   const postCharter = [];
 
+  // Skip estimated completion dates so they don't skew the duration stats
   const allCompleted = recentCompletedProjects.filter(
-    p => p.certified_referred && p.completed_date
+    p => p.certified_referred && p.completed_date && !p.completed_date_inferred
   );
 
   for (const p of allCompleted) {
@@ -1021,7 +1010,7 @@ function renderCompletedProjects() {
         <td>${p.borough || '—'}<br><small>${p.community_district || ''}</small></td>
         <td><span class="badge ${p.ulurp_non === 'ULURP' ? 'ulurp' : p.ulurp_non === 'ELURP' ? 'elurp' : 'non-ulurp'}">${p.ulurp_non || '—'}</span></td>
         <td style="font-size:0.75rem;font-family:var(--font-mono);">${formatDate(p.certified_referred)}</td>
-        <td style="font-size:0.75rem;font-family:var(--font-mono);">${formatDate(p.completed_date)}</td>
+        <td style="font-size:0.75rem;font-family:var(--font-mono);"${p.completed_date_inferred ? ' title="No completion date in the data; using approval or last milestone date"' : ''}>${p.completed_date_inferred ? '~' : ''}${formatDate(p.completed_date)}</td>
         <td style="font-family:var(--font-mono);font-weight:600;color:${durationColor};">${days != null ? days + 'd' : '—'}</td>
         <td>${p.mih_flag === 'true' ? '<span class="badge mih-yes" title="Mandatory Inclusionary Housing">MIH</span>' : ''}</td>
         <td style="font-size:0.75rem;">${post
@@ -1032,7 +1021,7 @@ function renderCompletedProjects() {
   }
 
   tbody.innerHTML = html || '<tr><td colspan="8" style="text-align:center;padding:2rem;">No completed projects found</td></tr>';
-  footer.textContent = `Showing ${sorted.length} most recent of ${recentCompletedProjects.length} completed projects (since 2020). Duration color: green (<=210d), yellow (<=365d), red (>365d).`;
+  footer.textContent = `Showing ${sorted.length} most recent of ${recentCompletedProjects.length} completed projects (since 2020). Duration color: green (<=210d), yellow (<=365d), red (>365d). ~ = estimated completion date.`;
 }
 
 // ── Nav highlighting ──
