@@ -1,18 +1,12 @@
 /**
  * NYC Housing Tracker — app.js
  *
- * ZAP data: local JSON (from DCP monthly CSV) if available, Socrata fallback.
- * HPD + DOB: always live from NYC Open Data (Socrata).
- *
- * To update ZAP data: download new CSV from DCP, run convert_csv.py.
- * The local JSON is preferred because DCP publishes monthly CSVs before
- * Socrata is updated, and it includes ELURP classification.
+ * All data (ZAP, HPD, DOB) loads live from NYC Open Data (Socrata).
  */
 
-const ZAP_JSON_PATH = 'zap_projects.json';
 const API_BASE = 'https://data.cityofnewyork.us/resource';
 const DATASETS = {
-  zap: 'hgx4-8ukb',          // ZAP Project Data — Socrata fallback
+  zap: 'hgx4-8ukb',          // ZAP Project Data
   hpdBuildings: 'hg8x-zxpr', // HPD Affordable Housing Production by Building
   dobNow: 'w9ak-ipjd',       // DOB NOW: Build – Job Application Filings
 };
@@ -156,32 +150,63 @@ function normalizeCd(cd) {
 
 // ── ZAP Data Loading ──
 
-async function fetchZapData() {
-  // Try local JSON first (from DCP monthly CSV — more current, has ELURP)
-  try {
-    const resp = await fetch(ZAP_JSON_PATH);
-    if (!resp.ok) throw new Error(`${resp.status}`);
-    const json = await resp.json();
-    return {
-      active: json.active,
-      completed: json.completed_since_2020,
-      source: `DCP CSV (${json.generated})`,
-    };
-  } catch (_) {
-    // Fall back to Socrata
-    const [active, completed] = await Promise.all([
-      socrata(DATASETS.zap, {
-        $where: "project_status='Active'",
-        $limit: 5000,
-      }),
-      socrata(DATASETS.zap, {
-        $where: "project_status='Complete' AND completed_date >= '2020-01-01'",
-        $limit: 5000,
-        $order: 'completed_date DESC',
-      }),
-    ]);
-    return { active, completed, source: 'NYC Open Data (live)' };
+// Only the fields the tracker uses, to keep the payload small
+const ZAP_FIELDS = [
+  'project_id', 'project_name', 'project_brief', 'project_status',
+  'public_status', 'ulurp_non', 'actions', 'ulurp_numbers', 'ceqr_type',
+  'ceqr_number', 'primary_applicant', 'applicant_type', 'borough',
+  'community_district', 'current_milestone', 'current_milestone_date',
+  'app_filed_date', 'noticed_date', 'certified_referred', 'approval_date',
+  'completed_date', 'mih_flag',
+];
+
+const ZAP_DATE_FIELDS = [
+  'current_milestone_date', 'app_filed_date', 'noticed_date',
+  'certified_referred', 'approval_date', 'completed_date',
+];
+
+// Socrata returns "2026-10-14T00:00:00.000" (parsed as local time); trim to
+// "2026-10-14" (parsed as UTC) so date math and display stay consistent.
+function normalizeZapProject(p) {
+  for (const f of ZAP_DATE_FIELDS) {
+    if (p[f]) p[f] = p[f].split('T')[0];
   }
+  // Some completed projects have no completed_date. Fall back to the approval
+  // date, then the date of the final milestone, and flag it as inferred.
+  if (p.project_status === 'Complete' && !p.completed_date) {
+    const fallback = p.approval_date || p.current_milestone_date;
+    if (fallback) {
+      p.completed_date = fallback;
+      p.completed_date_inferred = 'true';
+    }
+  }
+  return p;
+}
+
+async function fetchZapData() {
+  const $select = ZAP_FIELDS.join(',');
+  const [active, completed] = await Promise.all([
+    socrata(DATASETS.zap, {
+      $select,
+      $where: "project_status='Active'",
+      $limit: 50000,
+    }),
+    // Include completed projects with no completed_date whose fallback date
+    // (approval, then last milestone) is since 2020; see normalizeZapProject.
+    socrata(DATASETS.zap, {
+      $select,
+      $where: "project_status='Complete' AND (" +
+        "completed_date >= '2020-01-01' OR (completed_date IS NULL AND (" +
+        "approval_date >= '2020-01-01' OR (approval_date IS NULL AND " +
+        "current_milestone_date >= '2020-01-01'))))",
+      $limit: 50000,
+    }),
+  ]);
+  return {
+    active: active.map(normalizeZapProject),
+    completed: completed.map(normalizeZapProject),
+    source: 'NYC Open Data (live)',
+  };
 }
 
 // ── Data Fetching ──

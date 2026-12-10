@@ -18,32 +18,15 @@ All data comes from [NYC Open Data](https://data.cityofnewyork.us):
 
 | Source | Dataset | Usage |
 |---|---|---|
-| DCP ZAP Projects | [CSV download](https://www.nyc.gov/content/planning/pages/resources/datasets/zoning-application-portal) | Land use applications (primary) |
-| ZAP Socrata | [hgx4-8ukb](https://data.cityofnewyork.us/d/hgx4-8ukb) | Land use applications (fallback) |
+| ZAP Projects | [hgx4-8ukb](https://data.cityofnewyork.us/d/hgx4-8ukb) | Land use applications |
 | HPD Affordable Housing | [hg8x-zxpr](https://data.cityofnewyork.us/d/hg8x-zxpr) | Affordable unit production |
 | DOB NOW Filings | [w9ak-ipjd](https://data.cityofnewyork.us/d/w9ak-ipjd) | Residential permits |
 
-The tracker loads HPD and DOB data live from the Socrata API. ZAP data comes from a local JSON file converted from DCP's monthly CSV export (which includes ELURP classification not yet available in the Socrata version).
-
-## Updating ZAP data
-
-The easiest way is using the Claude Code skill:
-
-```
-/update-data
-```
-
-This checks the remote freshness, downloads the CSV if newer, and regenerates the JSON.
-
-Manually:
-
-1. Download the latest CSV: `curl -o data/zap_projects.csv "https://data.cityofnewyork.us/api/views/hgx4-8ukb/rows.csv?accessType=DOWNLOAD"`
-2. Run `python3 convert_csv.py`
-3. This produces `src/zap_projects.json`, which the tracker loads
+The tracker loads everything live from the Socrata API, so it's always as current as NYC Open Data (DCP typically refreshes ZAP monthly). There's no data to download or regenerate.
 
 ## Running locally
 
-Open `src/index.html` in a browser. Since the app fetches local JSON and remote APIs, you'll need to serve it over HTTP:
+Open `src/index.html` in a browser. You can also serve it over HTTP:
 
 ```
 cd src

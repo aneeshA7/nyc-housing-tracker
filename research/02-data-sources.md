@@ -1,33 +1,30 @@
 # Data Sources — What the Tracker Actually Uses
 
-Two data families:
-1. **DCP monthly CSV** (primary for ZAP) — converted to JSON, served locally
-2. **NYC Open Data / Socrata SODA API** — live for HPD & DOB, fallback for ZAP
+All data comes live from the **NYC Open Data / Socrata SODA API** (ZAP, HPD, DOB).
 
 **Socrata pattern:** `https://data.cityofnewyork.us/resource/{DATASET_ID}.json`
 **Socrata query language:** SoQL (SQL-like, passed as URL params)
 
 ---
 
-## 1. DCP ZAP CSV (Primary — Land Use Applications)
+## 1. ZAP Project Data (Land Use Applications)
 
-- **Download page:** https://www.nyc.gov/content/planning/pages/resources/datasets/zoning-application-portal
-- **Direct URL pattern:** `https://s-media.nyc.gov/agencies/dcp/assets/files/zip/data-tools/bytes/zap/zapprojects_{YYYYMMDD}csv.zip`
-- **Update frequency:** Monthly
+- **Socrata dataset:** `hgx4-8ukb` — https://data.cityofnewyork.us/d/hgx4-8ukb
+- **DCP download page:** https://www.nyc.gov/content/planning/pages/resources/datasets/zoning-application-portal
+- **Update frequency:** Monthly (by DCP)
 - **Coverage:** ~33,000 projects since the 1970s, including ELURP
 - **Frontend:** https://zap.planning.nyc.gov/projects
 
 ### How we use it
-1. Download the CSV zip from DCP
-2. Unzip to `data/zap_projects.csv`
-3. Run `python3 convert_csv.py` → produces `src/zap_projects.json`
-4. The tracker loads this JSON as primary data source
+`fetchZapData()` in `src/app.js` queries active projects and projects
+completed since 2020. Completed projects missing `completed_date` get the
+approval date (or last milestone date) instead, flagged as inferred.
 
-### Why not just Socrata?
-The Socrata dataset (`hgx4-8ukb`) was last updated Nov 2025 and
-doesn't include ELURP projects. The DCP CSV is updated monthly
-and has the `ulurp_non` field with "ELURP" values. DCP is aware
-the Socrata version is stale and is working on syncing it.
+### History: why we used to ship a local CSV
+The Socrata dataset used to lag DCP's monthly CSV and lack
+ELURP values, so the tracker loaded a JSON file converted from the CSV.
+As of Dec 2026 Socrata matches the CSV exactly (same row count, dates and
+ELURP tags), so the local copy was removed.
 
 ### Key fields (same names as Socrata)
 | Field | Description |
@@ -39,7 +36,7 @@ the Socrata version is stale and is working on syncing it.
 | `public_status` | Filed, Noticed, In Public Review, Completed |
 | `ulurp_non` | **"ULURP", "ELURP", or "Non-ULURP"** |
 | `current_milestone` | Detailed stage e.g. "PP - Community Board Referral" |
-| `mih_flag` | True/False (normalized to lowercase in converter) |
+| `mih_flag` | "true"/"false" |
 | `app_filed_date` | Application filed date |
 | `certified_referred` | Certified/referred into review |
 | `completed_date` | Project completed date |
