@@ -108,19 +108,7 @@ main { max-width: 1400px; margin: 0 auto; padding: 1.5rem; }
 }
 .section-desc { color: var(--text-muted); margin-bottom: 1.5rem; font-size: 0.9rem; max-width: 800px; }
 
-/* === Charter Amendment Cards === */
-.charter-cards {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1rem; margin-bottom: 2rem;
-}
-.charter-card {
-  background: var(--bg-card); border: 1px solid var(--border);
-  border-radius: var(--radius-lg); padding: 1.25rem;
-  position: relative; transition: border-color 0.2s;
-}
-.charter-card:hover { border-color: var(--text-muted); }
-.charter-card h3 { font-size: 1rem; margin-bottom: 0.5rem; margin-top: 0.5rem; }
-.charter-card p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
+/* === Charter Badges === */
 .card-badge {
   display: inline-block; font-size: 0.7rem; font-weight: 700;
   padding: 0.15rem 0.5rem; border-radius: 4px; letter-spacing: 0.05em;
@@ -204,9 +192,59 @@ main { max-width: 1400px; margin: 0 auto; padding: 1.5rem; }
   z-index: 10; pointer-events: none;
 }
 .pipeline-bar:hover .pipeline-tooltip { display: block; }
+.pipeline-tooltip.right { left: auto; right: 0; transform: none; }
+
+/* === Quarterly filings / completions === */
+.quarter-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1rem;
+}
+.quarter-chart { min-height: 0; }
+.qchart { padding-left: 1.75rem; }
+.qplot { position: relative; height: 180px; }
+.qgrid {
+  position: absolute; left: 0; right: 0; height: 0;
+  border-top: 1px solid var(--border);
+}
+.qgrid span {
+  position: absolute; right: 100%; transform: translateY(-50%); padding-right: 0.4rem;
+  font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-mono);
+}
+.qcols {
+  position: absolute; inset: 0;
+  display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 4px;
+}
+.qcol {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end;
+  cursor: default; outline: none;
+}
+.qcol:hover .qstack, .qcol:focus .qstack { filter: brightness(1.2); }
+.qcol:hover .pipeline-tooltip, .qcol:focus .pipeline-tooltip { display: block; }
+.qcol.partial .qstack { opacity: 0.45; }
+.qstack { display: flex; flex-direction: column; gap: 2px; }
+.qstack > .qseg:first-child { border-radius: 4px 4px 0 0; }
+.qseg { flex-basis: 0; min-height: 3px; }
+.qseg.ulurp { background: var(--accent); }
+.qseg.elurp { background: var(--green); }
+.qseg.non-ulurp { background: #5a5f73; }
+.qlabel {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  font-size: 0.6rem; font-weight: 600; color: var(--text); white-space: nowrap;
+  display: flex; align-items: center; gap: 2px;
+}
+.qdot { width: 6px; height: 6px; border-radius: 2px; background: var(--green); }
+.qaxis {
+  display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 4px;
+  margin-top: 0.3rem; font-size: 0.6rem; color: var(--text-muted);
+  font-family: var(--font-mono); text-align: center;
+}
+.qaxis.years { margin-top: 0; text-align: left; white-space: nowrap; color: var(--text); }
+.quarter-table { margin-top: 0.75rem; font-size: 0.8rem; }
+.quarter-table summary { cursor: pointer; color: var(--accent); }
+.quarter-table table { margin-top: 0.5rem; }
+.quarter-table td, .quarter-table th { text-align: right; }
+.quarter-table td:first-child, .quarter-table th:first-child { text-align: left; }
 
 /* === Timelines === */
-.timelines-container { min-height: 200px; }
 .timelines-stats {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 1rem; margin-top: 1rem;
@@ -230,9 +268,6 @@ main { max-width: 1400px; margin: 0 auto; padding: 1.5rem; }
 .timeline-bar-fill.over { background: var(--red); }
 
 /* === Charts (shared) === */
-.production-row, .permits-row {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
-}
 .chart-container {
   background: var(--bg-card); border: 1px solid var(--border);
   border-radius: var(--radius-lg); padding: 1.25rem; min-height: 300px;
@@ -388,8 +423,7 @@ footer p + p { margin-top: 0.5rem; }
 
 /* === Responsive === */
 @media (max-width: 768px) {
-  .production-row, .permits-row { grid-template-columns: 1fr; }
-  .charter-cards { grid-template-columns: 1fr; }
+  .quarter-row { grid-template-columns: 1fr; }
   header { padding: 1.25rem 1rem; }
   main { padding: 1rem; }
   h1 { font-size: 1.4rem; }

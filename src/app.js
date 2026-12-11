@@ -73,18 +73,24 @@ let recentCompletedProjects = [];
 let hpdData = [];
 let dobData = [];
 let dobFilings = [];
+let zapFilingsByMonth = [];
+let zapDataThrough = null;
 
 // ── Helpers ──
 
-function socrata(dataset, params = {}) {
+async function socrata(dataset, params = {}, retries = 1) {
   const url = new URL(`${API_BASE}/${dataset}.json`);
   for (const [k, v] of Object.entries(params)) {
     url.searchParams.set(k, v);
   }
-  return fetch(url).then(r => {
-    if (!r.ok) throw new Error(`Socrata ${r.status}: ${r.statusText}`);
-    return r.json();
-  });
+  const r = await fetch(url);
+  // Socrata occasionally returns a transient 5xx; retry once after a short pause
+  if (r.status >= 500 && retries > 0) {
+    await new Promise(res => setTimeout(res, 1500));
+    return socrata(dataset, params, retries - 1);
+  }
+  if (!r.ok) throw new Error(`Socrata ${r.status}: ${r.statusText}`);
+  return r.json();
 }
 
 function formatNumber(n) {
@@ -102,7 +108,10 @@ function daysBetween(a, b) {
 
 function formatDate(d) {
   if (!d) return '—';
-  const dt = new Date(d);
+  // Parse plain YYYY-MM-DD as a local date; new Date('2026-10-14') is UTC
+  // midnight, which displays as Oct 13 in US time zones.
+  const m = typeof d === 'string' && d.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const dt = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(d);
   if (isNaN(dt)) return '—';
   return dt.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 }
@@ -165,8 +174,8 @@ const ZAP_DATE_FIELDS = [
   'certified_referred', 'approval_date', 'completed_date',
 ];
 
-// Socrata returns "2026-10-14T00:00:00.000" (parsed as local time); trim to
-// "2026-10-14" (parsed as UTC) so date math and display stay consistent.
+// Socrata returns "2026-10-14T00:00:00.000"; trim to "2026-10-14" so dates
+// compare as strings and parse consistently (see formatDate).
 function normalizeZapProject(p) {
   for (const f of ZAP_DATE_FIELDS) {
     if (p[f]) p[f] = p[f].split('T')[0];
@@ -185,7 +194,7 @@ function normalizeZapProject(p) {
 
 async function fetchZapData() {
   const $select = ZAP_FIELDS.join(',');
-  const [active, completed] = await Promise.all([
+  const [active, completed, filingsByMonth, through] = await Promise.all([
     socrata(DATASETS.zap, {
       $select,
       $where: "project_status='Active'",
@@ -201,10 +210,21 @@ async function fetchZapData() {
         "current_milestone_date >= '2020-01-01'))))",
       $limit: 50000,
     }),
+    // Filings per month by review type, all statuses (includes later-withdrawn)
+    socrata(DATASETS.zap, {
+      $select: 'date_extract_y(app_filed_date) as y, date_extract_m(app_filed_date) as m, ulurp_non, count(*) as n',
+      $where: "app_filed_date >= '2023-01-01'",
+      $group: 'y, m, ulurp_non',
+      $limit: 5000,
+    }),
+    // The latest milestone in the dataset: how current the export actually is
+    socrata(DATASETS.zap, { $select: 'max(current_milestone_date) as through' }),
   ]);
   return {
     active: active.map(normalizeZapProject),
     completed: completed.map(normalizeZapProject),
+    filingsByMonth,
+    dataThrough: through[0]?.through ? through[0].through.split('T')[0] : null,
     source: 'NYC Open Data (live)',
   };
 }
@@ -213,12 +233,11 @@ async function fetchZapData() {
 
 async function fetchAllData() {
   setLoading('pipeline-chart');
-  setLoading('timelines-chart');
+  setLoading('filings-quarter-chart');
+  setLoading('completions-quarter-chart');
+  setLoading('timelines-stats');
   setLoading('production-chart');
-  setLoading('cd-chart');
   setLoading('permits-chart');
-  setLoading('permits-status-chart');
-  setLoading('throughput-chart');
   setLoading('dob-filings-tbody');
 
   try {
@@ -266,12 +285,15 @@ async function fetchAllData() {
     hpdData = hpd;
     dobData = permits;
     dobFilings = individualFilings;
+    zapFilingsByMonth = zapData.filingsByMonth;
+    zapDataThrough = zapData.dataThrough;
 
     console.log('Data loaded - dobFilings:', dobFilings.length, 'records');
 
     const now = new Date();
+    const through = zapDataThrough ? `, data through ${formatDate(zapDataThrough)}` : '';
     document.getElementById('last-updated').textContent =
-      `ZAP: ${zapData.source} | HPD & DOB: live | ${now.toLocaleString('en-US')}`;
+      `ZAP: ${zapData.source}${through} | HPD & DOB: live | Loaded ${now.toLocaleString('en-US')}`;
 
     renderAll();
   } catch (err) {
@@ -284,6 +306,7 @@ async function fetchAllData() {
 
 function renderAll() {
   renderPipeline();
+  renderQuarterly();
   renderTimelines();
   renderProduction();
   renderPermits();
@@ -418,55 +441,170 @@ function renderPipeline() {
   const doneElurp = stageGroups['Completed since Nov 2025'].filter(p => p.ulurp_non === 'ELURP').length;
   document.getElementById('elurp-note').textContent =
     `ELURP: ${activeElurp} active and ${doneElurp} completed. These are the only projects DCP has tagged as ELURP so far. ` +
-    `Projects may also be using the new paths without being tagged, and this snapshot only runs through the date shown at the top.`;
+    `Projects may also be using the new paths without being tagged, and the ZAP data only runs through ` +
+    `${zapDataThrough ? formatDate(zapDataThrough) : 'the latest DCP export'}, so recently announced projects may be missing.`;
+}
+
+// ── Filings and Completions by Quarter ──
+
+const REVIEW_TYPES = ['ELURP', 'ULURP', 'Non-ULURP']; // bottom-to-top stack order
+const REVIEW_TYPE_CLASS = { ELURP: 'elurp', ULURP: 'ulurp', 'Non-ULURP': 'non-ulurp' };
+
+function reviewType(ulurpNon) {
+  return ulurpNon === 'ULURP' || ulurpNon === 'ELURP' ? ulurpNon : 'Non-ULURP';
+}
+
+// "2026-02-20" -> "2026 Q1", read from the string to avoid time zone shifts
+function quarterOf(isoDate) {
+  return `${isoDate.slice(0, 4)} Q${Math.floor((Number(isoDate.slice(5, 7)) - 1) / 3) + 1}`;
+}
+
+function niceStep(max) {
+  for (const step of [5, 10, 20, 25, 50, 100]) {
+    if (max / step <= 4) return step;
+  }
+  return 200;
+}
+
+function renderQuarterChart(containerId, title, quarters, counts, yMax, partialQuarter) {
+  const container = document.getElementById(containerId);
+  const step = niceStep(yMax);
+  const top = Math.ceil(yMax / step) * step;
+
+  let grid = '';
+  for (let v = 0; v <= top; v += step) {
+    grid += `<div class="qgrid" style="bottom:${(v / top) * 100}%"><span>${v}</span></div>`;
+  }
+
+  let cols = '';
+  quarters.forEach((q, i) => {
+    const c = counts[q] || { ELURP: 0, ULURP: 0, 'Non-ULURP': 0 };
+    const total = REVIEW_TYPES.reduce((s, t) => s + c[t], 0);
+    const partial = q === partialQuarter;
+    // Segments listed top-to-bottom so ELURP sits on the baseline
+    const segs = [...REVIEW_TYPES].reverse()
+      .filter(t => c[t] > 0)
+      .map(t => `<div class="qseg ${REVIEW_TYPE_CLASS[t]}" style="flex-grow:${c[t]}"></div>`)
+      .join('');
+    const tipSide = i >= quarters.length - 4 ? ' right' : '';
+    cols += `
+      <div class="qcol${partial ? ' partial' : ''}" tabindex="0"
+           aria-label="${q}: ${total} total, ${c.ELURP} ELURP, ${c.ULURP} ULURP, ${c['Non-ULURP']} Non-ULURP${partial ? ' (partial quarter)' : ''}">
+        ${c.ELURP > 0 ? `<div class="qlabel" style="bottom:calc(${(total / top) * 100}% + 2px)"><span class="qdot"></span>${c.ELURP}</div>` : ''}
+        <div class="qstack" style="height:${(total / top) * 100}%">${segs}</div>
+        <div class="pipeline-tooltip${tipSide}">
+          <strong>${q}${partial ? ' (partial)' : ''}</strong>: ${total}<br>
+          ELURP ${c.ELURP} · ULURP ${c.ULURP} · Non-ULURP ${c['Non-ULURP']}
+        </div>
+      </div>`;
+  });
+
+  // X axis: quarter numbers, with the year under each Q1
+  const qLabels = quarters.map(q => `<span>${q.slice(5)}</span>`).join('');
+  const yLabels = quarters.map(q => `<span>${q.endsWith('Q1') ? q.slice(0, 4) : ''}</span>`).join('');
+
+  container.innerHTML = `
+    <h4>${title}</h4>
+    <div class="qchart" style="--cols:${quarters.length}">
+      <div class="qplot">${grid}<div class="qcols">${cols}</div></div>
+      <div class="qaxis">${qLabels}</div>
+      <div class="qaxis years">${yLabels}</div>
+    </div>`;
+}
+
+function renderQuarterly() {
+  const empty = () => ({ ELURP: 0, ULURP: 0, 'Non-ULURP': 0 });
+  const filed = {};
+  const completed = {};
+
+  for (const r of zapFilingsByMonth) {
+    if (!r.y || !r.m) continue;
+    const q = `${r.y} Q${Math.floor((Number(r.m) - 1) / 3) + 1}`;
+    filed[q] = filed[q] || empty();
+    filed[q][reviewType(r.ulurp_non)] += Number(r.n || 0);
+  }
+  for (const p of recentCompletedProjects) {
+    if (!p.completed_date || p.completed_date < '2023-01-01') continue;
+    if (zapDataThrough && p.completed_date > zapDataThrough) continue;
+    const q = quarterOf(p.completed_date);
+    completed[q] = completed[q] || empty();
+    completed[q][reviewType(p.ulurp_non)]++;
+  }
+
+  // Quarters from 2023 Q1 through the quarter the data ends in
+  const lastQ = zapDataThrough
+    ? quarterOf(zapDataThrough)
+    : [...Object.keys(filed), ...Object.keys(completed)].sort().pop();
+  const quarters = [];
+  for (let y = 2023; ; y++) {
+    let done = false;
+    for (let n = 1; n <= 4; n++) {
+      const q = `${y} Q${n}`;
+      quarters.push(q);
+      if (q === lastQ) { done = true; break; }
+    }
+    if (done || y > 2100) break;
+  }
+
+  // The data's last quarter is partial unless the data runs to its final day
+  let partialQuarter = null;
+  if (zapDataThrough) {
+    const [y, m, d] = zapDataThrough.split('-').map(Number);
+    const quarterEnd = new Date(y, Math.floor((m - 1) / 3) * 3 + 3, 0).getDate();
+    const isLastMonth = m % 3 === 0;
+    if (!(isLastMonth && d === quarterEnd)) partialQuarter = lastQ;
+  }
+
+  const totals = q => [filed[q], completed[q]].map(c => c ? REVIEW_TYPES.reduce((s, t) => s + c[t], 0) : 0);
+  const yMax = Math.max(1, ...quarters.flatMap(totals));
+
+  renderQuarterChart('filings-quarter-chart', 'New applications filed', quarters, filed, yMax, partialQuarter);
+  renderQuarterChart('completions-quarter-chart', 'Projects completing review', quarters, completed, yMax, partialQuarter);
+
+  const sum = (obj, t) => quarters.reduce((s, q) => s + (obj[q]?.[t] || 0), 0);
+  document.getElementById('quarter-note').textContent =
+    `Since 2023: ${sum(filed, 'ELURP')} ELURP filings and ${sum(completed, 'ELURP')} ELURP completions. ` +
+    (partialQuarter ? `${partialQuarter} is partial (faded): the data runs through ${formatDate(zapDataThrough)}. ` : '') +
+    `Both charts share one scale.`;
+
+  // Table view of the same numbers
+  let rows = '';
+  for (const q of [...quarters].reverse()) {
+    const f = filed[q] || empty();
+    const c = completed[q] || empty();
+    const cells = o => REVIEW_TYPES.map(t => `<td>${o[t]}</td>`).join('') +
+      `<td><strong>${REVIEW_TYPES.reduce((s, t) => s + o[t], 0)}</strong></td>`;
+    rows += `<tr><td>${q}${q === partialQuarter ? ' (partial)' : ''}</td>${cells(f)}${cells(c)}</tr>`;
+  }
+  const head = REVIEW_TYPES.map(t => `<th>${t}</th>`).join('') + '<th>Total</th>';
+  document.getElementById('quarter-table').innerHTML = `
+    <table>
+      <thead>
+        <tr><th rowspan="2">Quarter</th><th colspan="4">Filed</th><th colspan="4">Completed review</th></tr>
+        <tr>${head}${head}</tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
 }
 
 // ── Timelines ──
 
 function renderTimelines() {
-  const chartContainer = document.getElementById('timelines-chart');
-  const statsContainer = document.getElementById('timelines-stats');
+  const container = document.getElementById('timelines-stats');
+  const CHARTER_DATE = '2025-11-04';
+  const MIN_TO_COMPARE = 10;
 
-  // Analyze completed projects: time from certified/referred to completion
-  // Split into pre-charter and post-charter
-  const preCharter = [];
-  const postCharter = [];
+  const groups = {};
+  for (const t of REVIEW_TYPES) groups[t] = { pre: [], post: [] };
 
-  // Skip estimated completion dates so they don't skew the duration stats
-  const allCompleted = recentCompletedProjects.filter(
-    p => p.certified_referred && p.completed_date && !p.completed_date_inferred
-  );
-
-  for (const p of allCompleted) {
+  // Skip estimated completion dates so they don't skew the durations.
+  // Split by completion date: splitting by filing date would leave only
+  // post-charter projects that happened to finish quickly.
+  for (const p of recentCompletedProjects) {
+    if (!p.certified_referred || !p.completed_date || p.completed_date_inferred) continue;
     const days = daysBetween(p.certified_referred, p.completed_date);
     if (days == null || days < 0 || days > 2000) continue;
-
-    const entry = { ...p, durationDays: days };
-    if (isPostCharter(p)) {
-      postCharter.push(entry);
-    } else {
-      preCharter.push(entry);
-    }
-  }
-
-  // Stage-level duration analysis for projects with enough date milestones
-  const filedToNoticed = [];
-  const noticedToCert = [];
-  const certToComplete = [];
-
-  for (const p of allCompleted) {
-    if (p.app_filed_date && p.noticed_date) {
-      const d = daysBetween(p.app_filed_date, p.noticed_date);
-      if (d != null && d >= 0 && d < 3000) filedToNoticed.push({ days: d, post: isPostCharter(p) });
-    }
-    if (p.noticed_date && p.certified_referred) {
-      const d = daysBetween(p.noticed_date, p.certified_referred);
-      if (d != null && d >= 0 && d < 3000) noticedToCert.push({ days: d, post: isPostCharter(p) });
-    }
-    if (p.certified_referred && p.completed_date) {
-      const d = daysBetween(p.certified_referred, p.completed_date);
-      if (d != null && d >= 0 && d < 2000) certToComplete.push({ days: d, post: isPostCharter(p) });
-    }
+    groups[reviewType(p.ulurp_non)][p.completed_date >= CHARTER_DATE ? 'post' : 'pre'].push(days);
   }
 
   function median(arr) {
@@ -476,135 +614,63 @@ function renderTimelines() {
     return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   }
 
-  function avg(arr) {
-    if (arr.length === 0) return null;
-    return Math.round(arr.reduce((s, v) => s + v, 0) / arr.length);
-  }
-
-  const preDays = preCharter.map(p => p.durationDays);
-  const postDays = postCharter.map(p => p.durationDays);
-
-  const preMedian = median(preDays);
-  const postMedian = median(postDays);
-  const preAvg = avg(preDays);
-  const postAvg = avg(postDays);
-
-  // Render duration histogram (simplified as ranges)
-  const ranges = [
-    { label: '< 3 mo', max: 90 },
-    { label: '3–6 mo', max: 180 },
-    { label: '6–9 mo', max: 270 },
-    { label: '9–12 mo', max: 365 },
-    { label: '1–2 yr', max: 730 },
-    { label: '2+ yr', max: Infinity },
+  const CARDS = [
+    { type: 'ULURP', label: 'ULURP (standard)', limit: 210 },
+    { type: 'ELURP', label: 'ELURP (expedited — new)', limit: 90 },
+    { type: 'Non-ULURP', label: 'Non-ULURP', limit: null },
   ];
 
-  function bucketize(projects) {
-    return ranges.map(r => {
-      const prev = ranges[ranges.indexOf(r) - 1];
-      const min = prev ? prev.max : 0;
-      return projects.filter(p => p.durationDays >= min && p.durationDays < r.max).length;
-    });
+  function statBlock(m, n, label, limit) {
+    const fillClass = m <= limit ? 'ok' : m <= limit * 1.5 ? 'warning' : 'over';
+    return `
+      <div>
+        <div class="stat-value">${m != null ? m + 'd' : '—'}</div>
+        <div class="stat-label">${label} (n=${n})</div>
+        ${limit && m != null ? `
+          <div class="timeline-bar-container">
+            <div class="timeline-bar-bg">
+              <div class="timeline-bar-fill ${fillClass}" style="width:${Math.min((m / limit) * 100, 100)}%"></div>
+            </div>
+          </div>` : ''}
+      </div>`;
   }
 
-  const preBuckets = bucketize(preCharter);
-  const postBuckets = bucketize(postCharter);
-  const maxBucket = Math.max(...preBuckets, ...postBuckets, 1);
-
-  let chartHtml = '<h4>Time from Certification to Completion (completed projects since 2020)</h4>';
-  chartHtml += '<div style="display:flex;gap:0.75rem;margin-bottom:1rem;font-size:0.8rem;">';
-  chartHtml += '<span><span class="legend-dot" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--accent);vertical-align:middle;"></span> Pre-Nov 2025</span>';
-  chartHtml += '<span><span class="legend-dot" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--green);vertical-align:middle;"></span> Post-Nov 2025</span>';
-  chartHtml += '</div>';
-
-  for (let i = 0; i < ranges.length; i++) {
-    const preW = (preBuckets[i] / maxBucket) * 100;
-    const postW = (postBuckets[i] / maxBucket) * 100;
-    chartHtml += `
-      <div style="margin-bottom:0.5rem;">
-        <div class="bar-label" style="margin-bottom:0.15rem;text-align:left;">${ranges[i].label}</div>
-        <div style="display:flex;gap:2px;">
-          <div class="bar-track" style="flex:1;">
-            <div class="bar-fill blue" style="width:${preW}%">${preBuckets[i] > 0 ? preBuckets[i] : ''}</div>
-          </div>
-          <div class="bar-track" style="flex:1;">
-            <div class="bar-fill green" style="width:${postW}%">${postBuckets[i] > 0 ? postBuckets[i] : ''}</div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  chartContainer.innerHTML = chartHtml;
-
-  // Stage-level stats
-  function stageStats(data, label, statutoryDays) {
-    const preDays = data.filter(d => !d.post).map(d => d.days);
-    const postDays = data.filter(d => d.post).map(d => d.days);
-    const preM = median(preDays);
-    const postM = median(postDays);
-    const pct = (preM && postM && preM > 0) ? Math.round(((preM - postM) / preM) * 100) : null;
-    const fillPct = preM ? Math.min((preM / statutoryDays) * 100, 150) : 0;
-    const fillPctPost = postM ? Math.min((postM / statutoryDays) * 100, 150) : 0;
-    const fillClass = (m) => m <= statutoryDays ? 'ok' : m <= statutoryDays * 1.5 ? 'warning' : 'over';
-
+  container.innerHTML = CARDS.map(({ type, label, limit }) => {
+    const { pre, post } = groups[type];
+    const preM = median(pre);
+    const postM = median(post);
+    let change;
+    if (pre.length === 0 && post.length === 0) {
+      change = `<span style="color:var(--text-muted)">No completed projects with both a certification and completion date yet</span>`;
+    } else if (pre.length === 0) {
+      change = `<span style="color:var(--text-muted)">New path: nothing to compare against before Nov 2025</span>`;
+    } else if (pre.length < MIN_TO_COMPARE || post.length < MIN_TO_COMPARE) {
+      change = `<span style="color:var(--text-muted)">Too few projects to compare (need ${MIN_TO_COMPARE}+ in each period)</span>`;
+    } else {
+      const pct = Math.round(((postM - preM) / preM) * 100);
+      change = pct === 0
+        ? `<span style="color:var(--text-muted)">No change</span>`
+        : `<span style="color:${pct < 0 ? 'var(--green)' : 'var(--red)'}">${pct < 0 ? '↓' : '↑'} ${Math.abs(pct)}% ${pct < 0 ? 'faster' : 'slower'}</span>`;
+    }
     return `
       <div class="timeline-stat">
         <h4>${label}</h4>
         <div style="display:flex;gap:1.5rem;">
-          <div>
-            <div class="stat-value">${preM != null ? preM + 'd' : '—'}</div>
-            <div class="stat-label">Pre-Nov 2025 median (n=${preDays.length})</div>
-            <div class="timeline-bar-container">
-              <div class="timeline-bar-bg">
-                <div class="timeline-bar-fill ${fillClass(preM || 0)}" style="width:${Math.min(fillPct, 100)}%"></div>
-              </div>
-            </div>
-          </div>
-          <div>
-            <div class="stat-value" style="color:var(--green)">${postM != null ? postM + 'd' : '—'}</div>
-            <div class="stat-label">Post-Nov 2025 median (n=${postDays.length})</div>
-            <div class="timeline-bar-container">
-              <div class="timeline-bar-bg">
-                <div class="timeline-bar-fill ${fillClass(postM || 0)}" style="width:${Math.min(fillPctPost, 100)}%"></div>
-              </div>
-            </div>
-          </div>
+          ${statBlock(preM, pre.length, 'Finished 2020 – Nov 3, 2025', limit)}
+          ${statBlock(postM, post.length, 'Finished since Nov 4, 2025', limit)}
         </div>
-        ${pct != null ? `<div style="font-size:0.75rem;color:${pct > 0 ? 'var(--green)' : 'var(--red)'};margin-top:0.5rem;">${pct > 0 ? '↓' : '↑'} ${Math.abs(pct)}% change</div>` : ''}
-        <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.25rem;">Statutory limit: ${statutoryDays} days</div>
-      </div>
-    `;
-  }
-
-  statsContainer.innerHTML = `
-    ${stageStats(certToComplete, 'Certification → Completion', 210)}
-    ${stageStats(filedToNoticed, 'Filed → Noticed', 365)}
-    ${stageStats(noticedToCert, 'Noticed → Certified', 180)}
-    <div class="timeline-stat">
-      <h4>Overall (Certification → Completion)</h4>
-      <div style="display:flex;gap:1.5rem;">
-        <div>
-          <div class="stat-value">${preMedian != null ? preMedian + 'd' : '—'}</div>
-          <div class="stat-label">Pre-Nov 2025 median (n=${preCharter.length})</div>
+        <div style="font-size:0.75rem;margin-top:0.5rem;">${change}</div>
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.25rem;">
+          ${limit ? `Statutory limit: ${limit} days` : 'No single statutory limit (covers many action types)'}
         </div>
-        <div>
-          <div class="stat-value" style="color:var(--green)">${postMedian != null ? postMedian + 'd' : '—'}</div>
-          <div class="stat-label">Post-Nov 2025 median (n=${postCharter.length})</div>
-        </div>
-      </div>
-      <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.5rem;">
-        Pre avg: ${preAvg ?? '—'}d &middot; Post avg: ${postAvg ?? '—'}d
-      </div>
-    </div>
-  `;
+      </div>`;
+  }).join('');
 }
 
 // ── Housing Production ──
 
 function renderProduction() {
   const chartContainer = document.getElementById('production-chart');
-  const cdContainer = document.getElementById('cd-chart');
   const bottom12Container = document.getElementById('bottom-12');
 
   // Aggregate by year
@@ -645,12 +711,13 @@ function renderProduction() {
     const pct = (d.total / maxUnits) * 100;
     const isPost = Number(year) >= 2026;
     const is2025 = year === '2025';
+    const ytd = Number(year) === new Date().getFullYear() ? ' (year to date)' : '';
     yearHtml += `
       <div class="bar-row">
         <div class="bar-label">${year}</div>
         <div class="bar-track">
           <div class="bar-fill ${isPost ? 'green' : is2025 ? 'yellow' : 'blue'}" style="width:${pct}%">
-            ${formatNumber(d.total)}
+            ${formatNumber(d.total)}${ytd}
           </div>
         </div>
       </div>
@@ -664,31 +731,11 @@ function renderProduction() {
   yearHtml += '</div>';
   chartContainer.innerHTML = yearHtml;
 
-  // Community district chart — show top & bottom producers
-  const cdEntries = Object.entries(cdTotals)
+  // Bottom 12 producers since 2014 (the Q2 Fast Track districts)
+  const bottom12 = Object.entries(cdTotals)
     .map(([cd, data]) => ({ cd, ...data, name: getCdName(cd) }))
-    .sort((a, b) => a.total - b.total);
-
-  const bottom12 = cdEntries.slice(0, 12);
-  const top10 = cdEntries.slice(-10).reverse();
-
-  const maxCd = top10.length > 0 ? top10[0].total : 1;
-
-  let cdHtml = '<h4>Top 10 Community Districts by Affordable Units (since 2014)</h4>';
-  cdHtml += '<div class="bar-chart">';
-  for (const cd of top10) {
-    const pct = (cd.total / maxCd) * 100;
-    cdHtml += `
-      <div class="bar-row">
-        <div class="bar-label" title="${cd.name}">${cd.cd}</div>
-        <div class="bar-track">
-          <div class="bar-fill purple" style="width:${pct}%">${formatNumber(cd.total)}</div>
-        </div>
-      </div>
-    `;
-  }
-  cdHtml += '</div>';
-  cdContainer.innerHTML = cdHtml;
+    .sort((a, b) => a.total - b.total)
+    .slice(0, 12);
 
   // Bottom 12 cards
   let b12Html = '<h4>Bottom 12 Community Districts — Eligible for Fast Track Rezoning (Q2)</h4>';
@@ -712,43 +759,31 @@ function renderProduction() {
 
 function renderPermits() {
   const chartContainer = document.getElementById('permits-chart');
-  const statusContainer = document.getElementById('permits-status-chart');
 
   // Aggregate permits by year
   const yearTotals = {};
-  const statusTotals = {};
-
   for (const r of dobData) {
-    const year = r.year;
-    if (!year) continue;
-
-    if (!yearTotals[year]) yearTotals[year] = { filings: 0 };
-    yearTotals[year].filings += Number(r.filings || 0);
-
-    const status = r.filing_status;
-    if (status) {
-      if (!statusTotals[status]) statusTotals[status] = { filings: 0 };
-      statusTotals[status].filings += Number(r.filings || 0);
-    }
+    if (!r.year) continue;
+    yearTotals[r.year] = (yearTotals[r.year] || 0) + Number(r.filings || 0);
   }
 
-  // Year chart
   const years = Object.keys(yearTotals).sort();
-  const maxFilings = Math.max(...years.map(y => yearTotals[y].filings), 1);
+  const maxFilings = Math.max(...years.map(y => yearTotals[y]), 1);
+  const thisYear = new Date().getFullYear();
 
   let yearHtml = '<h4>Residential Permit Filings by Year (DOB NOW)</h4>';
   yearHtml += '<div class="bar-chart">';
   for (const year of years) {
-    const d = yearTotals[year];
-    const pct = (d.filings / maxFilings) * 100;
+    const pct = (yearTotals[year] / maxFilings) * 100;
     const isPost = Number(year) >= 2026;
     const is2025 = year === '2025';
+    const ytd = Number(year) === thisYear ? ' (year to date)' : '';
     yearHtml += `
       <div class="bar-row">
         <div class="bar-label">${year}</div>
         <div class="bar-track">
           <div class="bar-fill ${isPost ? 'green' : is2025 ? 'yellow' : 'blue'}" style="width:${pct}%">
-            ${formatNumber(d.filings)} filings
+            ${formatNumber(yearTotals[year])} filings${ytd}
           </div>
         </div>
       </div>
@@ -756,41 +791,6 @@ function renderPermits() {
   }
   yearHtml += '</div>';
   chartContainer.innerHTML = yearHtml;
-
-  // Status chart — top statuses
-  const topStatuses = Object.entries(statusTotals)
-    .sort((a, b) => b[1].filings - a[1].filings)
-    .slice(0, 8);
-
-  const maxStatus = topStatuses.length > 0 ? topStatuses[0][1].filings : 1;
-
-  const statusColors = {
-    'Approved': 'green',
-    'Permit Entire': 'blue',
-    'Permit Issued': 'blue',
-    'LOC Issued': 'purple',
-    'CO Issued': 'green',
-    'Objections': 'orange',
-    'Plan Examiner Review': 'yellow',
-    'Filing Withdrawn': 'muted',
-  };
-
-  let statusHtml = '<h4>Residential Permits by Status (since 2020)</h4>';
-  statusHtml += '<div class="bar-chart">';
-  for (const [status, data] of topStatuses) {
-    const pct = (data.filings / maxStatus) * 100;
-    const color = statusColors[status] || 'blue';
-    statusHtml += `
-      <div class="bar-row">
-        <div class="bar-label" style="min-width:130px;font-family:var(--font);font-size:0.75rem;">${status}</div>
-        <div class="bar-track">
-          <div class="bar-fill ${color}" style="width:${pct}%">${formatNumber(data.filings)}</div>
-        </div>
-      </div>
-    `;
-  }
-  statusHtml += '</div>';
-  statusContainer.innerHTML = statusHtml;
 }
 
 // ── DOB Individual Filings Table ──
@@ -964,52 +964,8 @@ function renderProjectsTable() {
 // ── Completed Projects ──
 
 function renderCompletedProjects() {
-  const throughputContainer = document.getElementById('throughput-chart');
   const tbody = document.getElementById('completed-tbody');
   const footer = document.getElementById('completed-footer');
-
-  // Build quarterly throughput chart
-  const quarterCounts = {};
-  for (const p of recentCompletedProjects) {
-    if (!p.completed_date) continue;
-    const d = new Date(p.completed_date);
-    const q = `${d.getFullYear()} Q${Math.floor(d.getMonth() / 3) + 1}`;
-    if (!quarterCounts[q]) quarterCounts[q] = { total: 0, ulurp: 0, mih: 0 };
-    quarterCounts[q].total++;
-    if (p.ulurp_non === 'ULURP') quarterCounts[q].ulurp++;
-    if (p.mih_flag === 'true') quarterCounts[q].mih++;
-  }
-
-  const quarters = Object.keys(quarterCounts).sort();
-  const maxQ = Math.max(...quarters.map(q => quarterCounts[q].total), 1);
-
-  let qHtml = '<h4>Projects Completing Review by Quarter</h4>';
-  qHtml += '<div style="display:flex;gap:0.75rem;margin-bottom:0.75rem;font-size:0.8rem;">';
-  qHtml += '<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--accent);vertical-align:middle;"></span> ULURP</span>';
-  qHtml += '<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--text-muted);vertical-align:middle;"></span> Non-ULURP</span>';
-  qHtml += '<span style="color:var(--green);">| Post-charter quarters highlighted</span>';
-  qHtml += '</div>';
-  qHtml += '<div class="bar-chart">';
-  for (const q of quarters) {
-    const d = quarterCounts[q];
-    const pct = (d.total / maxQ) * 100;
-    const isPost = q >= '2025 Q4';
-    const ulurpPct = (d.ulurp / d.total) * pct;
-    const nonUlurpPct = pct - ulurpPct;
-    qHtml += `
-      <div class="bar-row">
-        <div class="bar-label" style="min-width:60px;${isPost ? 'color:var(--green);font-weight:600;' : ''}">${q}</div>
-        <div class="bar-track">
-          <div style="display:flex;height:100%;">
-            <div class="bar-fill blue" style="width:${ulurpPct}%;border-radius:4px 0 0 4px;"></div>
-            <div class="bar-fill muted" style="width:${nonUlurpPct}%;border-radius:0 4px 4px 0;">${d.total}</div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-  qHtml += '</div>';
-  throughputContainer.innerHTML = qHtml;
 
   // Table of completed projects sorted by completion date
   const sorted = [...recentCompletedProjects]
